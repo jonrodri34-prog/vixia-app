@@ -70,6 +70,11 @@
 
   select { width:100%; min-height:48px; font:600 1.05rem Barlow, system-ui, sans-serif; color:var(--navy); background:var(--hielo); border:2px solid var(--teal2); border-radius:12px; padding:8px 12px; margin-bottom:12px; }
   select:focus-visible { outline:3px solid var(--naranja); outline-offset:2px; }
+  .etiqueta { display:inline-block; background:var(--navy); color:#fff; font-weight:600; font-size:.85rem; border-radius:99px; padding:3px 12px; margin-bottom:10px; }
+  .lista { margin:0 0 12px; padding-left:20px; }
+  .lista li { margin-bottom:6px; }
+  #kayak h3 { margin:0 0 6px; font-size:1rem; color:var(--teal); }
+  #kayak p { margin:0 0 12px; }
   .hora { margin:12px 0 0; font-size:.92rem; color:#4a5a66; }
   .vieja { background:#fff4e5; border-left:4px solid var(--naranja); padding:10px 12px; border-radius:8px; margin:12px 0 0; font-weight:600; }
 
@@ -116,6 +121,24 @@
     <p class="hora" id="mHora" aria-live="polite"></p>
     <p class="vieja" id="mVieja" hidden></p>
     <p class="nota">Es el tiempo de una estación cercana, no el de tu playa, y no incluye olas ni temperatura del agua. Mira siempre el mar antes de entrar.</p>
+  </section>
+
+  <section class="tarjeta" id="kayak">
+    <h2>Kayak acompañante</h2>
+    <span class="etiqueta">En desarrollo</span>
+    <p>Quien acompaña en kayak también forma parte de VIXÍA. Esto es lo que estamos preparando:</p>
+    <h3>Avisos del nadador</h3>
+    <ul class="lista">
+      <li>SOS y límite de tiempo o distancia, con <b>sonido</b> para no depender de mirar la pantalla.</li>
+      <li>Aviso si se pierde la señal de la boya.</li>
+    </ul>
+    <h3>Tu palada</h3>
+    <ul class="lista">
+      <li>Cadencia y metros por palada.</li>
+      <li>Equilibrio entre izquierda y derecha.</li>
+      <li>Sensor pequeño en el centro de la pala, para no desequilibrarla.</li>
+    </ul>
+    <p class="nota">Todavía no funciona. Si nadie va en kayak, el receptor de avisos lo podrá llevar quien vigila desde tierra.</p>
   </section>
 
   <section class="tarjeta">
