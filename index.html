@@ -75,6 +75,10 @@
   .lista li { margin-bottom:6px; }
   #kayak h3 { margin:0 0 6px; font-size:1rem; color:var(--teal); }
   #kayak p { margin:0 0 12px; }
+  .agua { display:flex; align-items:center; gap:14px; background:var(--hielo); border:2px solid var(--teal2); border-radius:12px; padding:10px 14px; margin-bottom:8px; }
+  .agua .cifra { flex:none; color:var(--teal); white-space:nowrap; font-size:2rem; }
+  .agua b { display:block; }
+  .agua small { display:block; font-size:.85rem; line-height:1.3; color:#4a5a66; }
   .hora { margin:12px 0 0; font-size:.92rem; color:#4a5a66; }
   .vieja { background:#fff4e5; border-left:4px solid var(--naranja); padding:10px 12px; border-radius:8px; margin:12px 0 0; font-weight:600; }
 
@@ -113,6 +117,10 @@
   <section class="tarjeta" id="tiempo">
     <h2><label for="zona">Zona de nado</label></h2>
     <select id="zona" disabled><option>Cargando…</option></select>
+    <div class="agua">
+      <span class="cifra" id="aTemp">s/d</span>
+      <span><b>Agua prevista</b><small id="aModelo">Sin previsión para ahora.</small></span>
+    </div>
     <div class="valores">
       <div><b class="cifra" id="mTemp">–</b><span>Aire (°C)</span></div>
       <div><b class="cifra" id="mViento">–</b><span id="mDir">Viento (km/h)</span></div>
@@ -120,7 +128,7 @@
     </div>
     <p class="hora" id="mHora" aria-live="polite"></p>
     <p class="vieja" id="mVieja" hidden></p>
-    <p class="nota">Es el tiempo de una estación cercana, no el de tu playa, y no incluye olas ni temperatura del agua. Mira siempre el mar antes de entrar.</p>
+    <p class="nota">Es el tiempo de una estación cercana, no el de tu playa, y no incluye olas. La del agua es una previsión en grados enteros: para tus límites manda la sonda. Mira siempre el mar antes de entrar.</p>
   </section>
 
   <section class="tarjeta" id="kayak">
@@ -286,7 +294,8 @@ if (!navigator.bluetooth) { $("sinBT").style.display = "block"; $("btnConectar")
 const $ = id => document.getElementById(id);
 const VIEJA_MIN = 90;          // a partir de aquí avisamos de que el dato es antiguo
 const RUMBOS = ["N", "NE", "E", "SE", "S", "SO", "O", "NO"];
-let zonas = [];
+let zonas = [], agua = [];
+const MODELOS = [["MOHID", "Modelo de detalle de la ría (unos 300 m)."], ["ROMS", "Modelo general (unos 2 km): orientativo en la playa."]];
 
 const texto = (v, decimales) => v === null || v === undefined ? "s/d" : v.toFixed(decimales).replace(".", ",");
 
@@ -305,6 +314,26 @@ function pintar() {
   $("mVieja").textContent = "⚠ Dato antiguo: no lo uses para decidir.";
 }
 
+function pintarAgua() {
+  const z = agua.find(x => x.zona === $("zona").value);
+  let cerca = null;
+  for (const h of z ? z.horas : []) {
+    const dif = Math.abs(new Date(h.hora) - Date.now());
+    if (!cerca || dif < cerca.dif) cerca = { dif, temp: h.temp };
+  }
+  const vale = cerca && cerca.dif <= 90 * 60000;   // solo si hay previsión para esta hora
+  $("aTemp").textContent = vale ? "≈ " + Math.round(cerca.temp) + " °C" : "s/d";
+  $("aModelo").textContent = vale ? (MODELOS.find(m => z.modelo.startsWith(m[0])) || ["", "Modelo de MeteoGalicia."])[1] : "Sin previsión para ahora.";
+}
+
+async function cargarAgua() {
+  try {
+    const r = await fetch("agua.json?t=" + Date.now(), { cache: "no-store" });
+    if (r.ok) agua = (await r.json()).zonas || [];
+  } catch (e) {}   // si falla, se queda la previsión anterior
+  pintarAgua();
+}
+
 async function cargar() {
   try {
     const r = await fetch("meteo.json?t=" + Date.now(), { cache: "no-store" });
@@ -316,14 +345,15 @@ async function cargar() {
     if (zonas.some(z => z.zona === elegida)) $("zona").value = elegida;
     $("zona").disabled = false;
     pintar();
+    cargarAgua();
   } catch (e) {
-    if (zonas.length) { pintar(); return; }   // sin cobertura: se queda el último dato con su hora
+    if (zonas.length) { pintar(); pintarAgua(); return; }   // sin cobertura: se queda el último dato con su hora
     $("zona").replaceChildren(new Option("Tiempo no disponible"));
     $("mHora").textContent = "No se ha podido cargar el tiempo. Comprueba la conexión y recarga.";
   }
 }
 
-$("zona").onchange = () => { try { localStorage.setItem("zona", $("zona").value); } catch (e) {} pintar(); };
+$("zona").onchange = () => { try { localStorage.setItem("zona", $("zona").value); } catch (e) {} pintar(); pintarAgua(); };
 setInterval(cargar, 5 * 60000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) cargar(); });
 cargar();
