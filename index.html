@@ -88,6 +88,16 @@
   #sesion h3 { margin:18px 0 8px; font-size:1rem; color:var(--teal); }
   #sesion .valores .cifra { font-size:1.35rem; }
   #sModo { margin:12px 0 0; }
+  #sesion [hidden] { display:none; }
+  .quitar { background:none; color:var(--teal); min-height:40px; padding:6px; font-size:.95rem; text-decoration:underline; }
+  .datos thead th { font-weight:600; color:var(--tinta); }
+  .datos thead th + th { text-align:right; padding-right:0; }
+  .datos .tres td { padding-left:10px; }
+  .grafica { display:block; width:100%; height:auto; }
+  .grafica text { font:11px Barlow, system-ui, sans-serif; fill:#4a5a66; }
+  .leyenda { display:flex; flex-wrap:wrap; gap:4px 14px; font-size:.85rem; color:#4a5a66; margin:6px 0 0; padding:0; list-style:none; }
+  .leyenda i { display:inline-block; width:14px; height:14px; border-radius:3px; margin-right:6px; vertical-align:-2px; }
+  .lectura { font-weight:600; margin:8px 0 0; }
   .datos { width:100%; border-collapse:collapse; margin-top:12px; }
   .datos th { text-align:left; font-weight:400; color:#4a5a66; padding:7px 8px 7px 0; }
   .datos td { text-align:right; font-weight:600; padding:7px 0; white-space:nowrap; }
@@ -207,24 +217,44 @@
 
   <section class="tarjeta" id="sesion">
     <h2>Subir sesión</h2>
-    <p style="margin:0 0 12px">Abre el archivo de tu reloj para ver tu travesía a nado o en kayak. <b>Se lee aquí mismo: no se envía ni se guarda.</b></p>
-    <input type="file" id="sArchivo">
-    <label class="subir" for="sArchivo">Elegir archivo</label>
+    <p style="margin:0 0 12px">Abre el archivo de tu reloj, a nado o en kayak. Si añades el de tu compañero, los verás <b>juntos</b>. <b>Se leen aquí mismo: no se envían ni se guardan.</b></p>
+    <input type="file" id="sArchivo" multiple>
+    <label class="subir" for="sArchivo" id="sBoton">Elegir archivos</label>
     <p class="hora" id="sEstado" role="status">En Garmin Connect, desde el navegador: engranaje → Exportar archivo.</p>
+    <button class="quitar" id="sQuitar" hidden>Quitar y empezar de nuevo</button>
     <div id="sResultado" hidden>
-      <label id="sModoCaja"><select id="sModo" aria-label="Tipo de salida en kayak">
+      <div id="sModoCaja"><select id="sModo" aria-label="Tipo de salida en kayak">
         <option value="entreno">Kayak: entreno</option>
         <option value="acompano">Kayak: acompaño a un nadador</option>
-      </select></label>
-      <h3 id="sTitulo"></h3>
-      <div class="valores">
-        <div><b class="cifra" id="sTotal">–</b><span>Tiempo total</span></div>
-        <div><b class="cifra" id="sDist">–</b><span>Distancia (km)</span></div>
-        <div><b class="cifra" id="sMedio">–</b><span id="sMedioTxt"></span></div>
+      </select></div>
+      <div id="sResumen">
+        <h3 id="sTitulo"></h3>
+        <div class="valores" id="sCifras">
+          <div><b class="cifra" id="sTotal">–</b><span>Tiempo total</span></div>
+          <div><b class="cifra" id="sDist">–</b><span>Distancia (km)</span></div>
+          <div><b class="cifra" id="sMedio">–</b><span id="sMedioTxt"></span></div>
+        </div>
+        <table class="datos"><thead id="sCab"></thead><tbody id="sDatos"></tbody></table>
+        <p class="vieja" id="sNoCoinciden" hidden></p>
       </div>
-      <table class="datos"><tbody id="sDatos"></tbody></table>
-      <h3 id="sTramosTxt"></h3>
-      <ol class="tramos" id="sTramos"></ol>
+      <div id="sRecorrido">
+        <h3>Recorrido</h3>
+        <svg class="grafica" id="gMapa" role="img"></svg>
+        <ul class="leyenda" id="lMapa"></ul>
+        <p class="lectura" id="sLectura" aria-live="polite"></p>
+        <input type="range" id="sMin" min="0" step="0.5" value="0" aria-label="Minuto de la sesión">
+      </div>
+      <div id="sSeparacion">
+        <h3>Distancia entre los dos (m)</h3>
+        <svg class="grafica" id="gDist" role="img"></svg>
+        <table class="datos"><tbody id="sJuntos"></tbody></table>
+      </div>
+      <div id="sAgua">
+        <h3 id="sAguaTxt"></h3>
+        <svg class="grafica" id="gTemp" role="img"></svg>
+        <ul class="leyenda" id="lTemp"></ul>
+      </div>
+      <div id="sTramos"></div>
       <p class="nota" id="sNota"></p>
     </div>
   </section>
@@ -404,7 +434,7 @@ cargar();
 {
 const $ = id => document.getElementById(id);
 const MAX_BYTES = 30e6;
-let sesion = null;
+let nado = null, kayak = null, sonda = null, cruce = null;
 
 // Garmin entrega un .zip con el .fit dentro
 async function sacarFit(bytes) {
@@ -450,6 +480,7 @@ function leerFit(bytes) {
     const x = tam === 1 ? v.getUint8(pos) : tam === 2 ? v.getUint16(pos, le) : tam === 4 ? v.getUint32(pos, le) : null;
     return x === 2 ** (8 * tam) - 1 ? null : x;     // todo unos = "sin dato"
   };
+  const grados = x => x == null || x === 0x7fffffff ? null : (x | 0) * 180 / 2 ** 31;
   while (p < fin) {
     const cab = bytes[p++], comprimida = cab & 0x80;
     const tipo = comprimida ? (cab >> 5) & 3 : cab & 15;
@@ -468,27 +499,28 @@ function leerFit(bytes) {
     p += d.extra;
     if (m[253]) hora = m[253];
     else if (comprimida) hora += ((cab & 31) - (hora & 31) + 32) & 31;
-    if (d.global === 20 && m[5] != null)            // 20 = punto: 5 distancia (cm), 4 cadencia, 13 temperatura
-      puntos.push({ t: hora, d: m[5] / 100, cad: m[4] ?? null, temp: m[13] == null || m[13] === 127 ? null : m[13] > 127 ? m[13] - 256 : m[13] });
+    if (d.global === 20 && m[5] != null)            // 20 = punto: 0 y 1 posición, 5 distancia (cm), 4 cadencia, 13 temperatura
+      puntos.push({ t: hora, d: m[5] / 100, lat: grados(m[0]), lon: grados(m[1]), cad: m[4] ?? null, temp: m[13] == null || m[13] === 127 ? null : m[13] > 127 ? m[13] - 256 : m[13] });
     if (d.global === 18) info = { deporte: m[5], sub: m[6], total: m[7] ? m[7] / 1000 : null };   // 18 = sesión
   }
   return { info, puntos };
 }
 
+const interpola = (xs, ys, x) => {
+  let a = 0, b = xs.length - 1;
+  if (x <= xs[0]) return ys[0];
+  if (x >= xs[b]) return ys[b];
+  while (b - a > 1) { const m = (a + b) >> 1; if (xs[m] < x) a = m; else b = m; }
+  return ys[a] + (ys[b] - ys[a]) * (x - xs[a]) / (xs[b] - xs[a] || 1);
+};
+
 function analizar({ info, puntos }) {
-  const nado = info.deporte === 5, kayak = info.deporte === 41;
+  const nado = info.deporte === 5, kayak = info.deporte === 41;   // aquí, tipo de actividad
   if (nado && info.sub === 17) throw new Error("Es una sesión de piscina. De momento solo leo aguas abiertas y kayak.");
   if (!nado && !kayak) throw new Error("Esta actividad no es de aguas abiertas ni de kayak.");
   puntos = puntos.filter((q, i) => i === 0 || (q.t > puntos[i - 1].t && q.d >= puntos[i - 1].d));
   if (puntos.length < 60 || puntos.at(-1).d < 200) throw new Error("La sesión es demasiado corta para analizarla.");
   const t0 = puntos[0].t, t = puntos.map(q => q.t - t0), d = puntos.map(q => q.d);
-  const interpola = (xs, ys, x) => {
-    let a = 0, b = xs.length - 1;
-    if (x <= xs[0]) return ys[0];
-    if (x >= xs[b]) return ys[b];
-    while (b - a > 1) { const m = (a + b) >> 1; if (xs[m] < x) a = m; else b = m; }
-    return ys[a] + (ys[b] - ys[a]) * (x - xs[a]) / (xs[b] - xs[a] || 1);
-  };
   const durPuntos = t.at(-1), total = Math.max(info.total || 0, durPuntos), dist = d.at(-1);
 
   // Paradas. Nado: 10 s o más sin brazadas (un giro baja la velocidad, pero se sigue braceando).
@@ -530,7 +562,9 @@ function analizar({ info, puntos }) {
   }
   // El reloj tarda en enfriarse: se descartan los 3 primeros minutos
   const temps = nado ? puntos.filter((q, i) => t[i] >= 180 && q.temp !== null).map(q => q.temp).sort((x, y) => x - y) : [];
-  return { nado, inicio: new Date((t0 + 631065600) * 1000), total, dist, parado, paradas, mejor, largoMejor, paso, tramos,
+  const gps = puntos.filter(q => q.lat !== null && q.lon !== null);
+  return { nado, t0, inicio: new Date((t0 + 631065600) * 1000), gps, durPuntos,
+           serieTemp: nado ? puntos.filter((q, i) => t[i] >= 180 && q.temp !== null).map(q => [(q.t - t0) / 60, q.temp]) : [], total, dist, parado, paradas, mejor, largoMejor, paso, tramos,
            temp: temps.length ? temps[temps.length >> 1] : null };
 }
 
@@ -538,61 +572,243 @@ const reloj = s => { s = Math.round(s); const h = Math.floor(s / 3600), m = Math
   return h ? h + ":" + String(m).padStart(2, "0") + ":" + r : m + ":" + r; };
 const coma = (x, n) => x.toFixed(n).replace(".", ",");
 
-function pintar() {
-  const s = sesion, acompano = !s.nado && $("sModo").value === "acompano", ritmo = s.nado || acompano;
-  const marcha = v => ritmo ? reloj(100 / v) : coma(v * 3.6, 1);
-  const unidad = ritmo ? "/100 m" : "km/h";
-  $("sModoCaja").hidden = s.nado;
-  $("sTitulo").textContent = (s.nado ? "Nado" : "Kayak") + " · " + s.inicio.toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" }) +
-    ", " + s.inicio.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
-  $("sTotal").textContent = reloj(s.total);
-  $("sDist").textContent = coma(s.dist / 1000, 2);
-  $("sMedio").textContent = marcha(s.dist / s.total);
-  $("sMedioTxt").textContent = ritmo ? "Ritmo medio /100 m" : "Media (km/h)";
-  const filas = [];
-  if (s.parado === null) filas.push(["Tiempo parado", "s/d"]);
-  else {
-    filas.push(["En movimiento", reloj(s.total - s.parado)], [s.nado ? "Sin brazadas" : "Parado o casi parado", reloj(s.parado)]);
-    if (!s.nado) filas.push([acompano ? "Paradas (avituallamientos u otras)" : "Paradas", String(s.paradas.length)]);
-    if (s.total > s.parado) filas.push([(ritmo ? "Ritmo" : "Media") + " en movimiento", marcha(s.dist / (s.total - s.parado)) + " " + unidad]);
+const COLOR = { nado: "#007f9e", kayak: "#d9540b", tinta: "#14212b", eje: "#c3ced8" };
+// Bandas de la boya: desde, hasta, color, tiempo máximo (min)
+const BANDAS = [[15, 60, "#e4f3f6", 60, "15 °C o más"], [10, 15, "#c3e1e8", 30, "10–15 °C"], [5, 10, "#93c3d0", 20, "5–10 °C"], [-10, 5, "#5f9db0", 15, "menos de 5 °C"]];
+
+// CSV de la boya (práctica 62): minuto,temp,tmax,estado,eventos
+function leerSonda(texto) {
+  const filas = texto.split(/\r?\n/).map(l => l.split(",")).filter(f => f.length >= 4 && f.slice(0, 3).every(x => x.trim() !== "" && isFinite(x)))
+    .map(f => ({ m: +f[0], temp: +f[1], tmax: +f[2] })).filter(f => f.m >= 0 && f.temp > -10 && f.temp < 60)
+    .filter((f, i, todas) => i === 0 || f.m > todas[i - 1].m);
+  if (filas.length < 2) throw new Error("El CSV no parece un registro de la boya (minuto,temp,tmax,estado,eventos).");
+  return filas;
+}
+
+// Junta los dos archivos por la hora del GPS y mide la distancia cada 10 segundos
+function posicion(s, t) {
+  const g = s.gps;
+  if (!g.length || t < g[0].t || t > g.at(-1).t) return null;
+  let a = 0, b = g.length - 1;
+  while (b - a > 1) { const m = (a + b) >> 1; if (g[m].t <= t) a = m; else b = m; }
+  if (g[b].t - g[a].t > 60) return null;             // sin señal: no se inventa la posición
+  const k = (t - g[a].t) / (g[b].t - g[a].t || 1);
+  return { lat: g[a].lat + (g[b].lat - g[a].lat) * k, lon: g[a].lon + (g[b].lon - g[a].lon) * k };
+}
+const metros = (p, q) => Math.hypot((p.lat - q.lat) * 111195, (p.lon - q.lon) * 111195 * Math.cos(p.lat * Math.PI / 180));
+function cruzar() {
+  const ini = Math.max(nado.t0, kayak.t0), fin = Math.min(nado.t0 + nado.durPuntos, kayak.t0 + kayak.durPuntos), serie = [];
+  for (let t = ini; t <= fin; t += 10) {
+    const p = posicion(nado, t), q = posicion(kayak, t);
+    if (p && q) serie.push([(t - nado.t0) / 60, metros(p, q)]);
   }
-  if (!acompano) filas.push(["Mejor tramo de " + (s.nado ? "500 m" : "1 km"), s.mejor ? marcha(s.largoMejor / s.mejor) + " " + unidad : "s/d"]);
-  if (s.nado) filas.push(["Agua según el reloj", s.temp === null ? "s/d" : "≈ " + s.temp + " °C"]);
-  $("sDatos").replaceChildren(...filas.map(([a, b]) => {
-    const tr = document.createElement("tr"), th = document.createElement("th"), td = document.createElement("td");
-    th.scope = "row"; th.textContent = a; td.textContent = b; tr.append(th, td); return tr;
+  if (serie.length < 30) return null;                // menos de 5 minutos juntos
+  const orden = serie.map(x => x[1]).sort((a, b) => a - b);
+  return { serie, mediana: orden[orden.length >> 1], max: serie.reduce((a, b) => b[1] > a[1] ? b : a), lejos: serie.filter(x => x[1] > 50).length * 10 };
+}
+
+const crear = (nombre, atributos = {}, texto) => {
+  const e = document.createElementNS("http://www.w3.org/2000/svg", nombre);
+  for (const k in atributos) e.setAttribute(k, atributos[k]);
+  if (texto !== undefined) e.textContent = texto;
+  return e;
+};
+const linea = pts => pts.map(([x, y], i) => (i ? "L" : "M") + x.toFixed(1) + " " + y.toFixed(1)).join("");
+const leyenda = (id, cosas) => $(id).replaceChildren(...cosas.map(([color, texto]) => {
+  const li = document.createElement("li"), i = document.createElement("i"); i.style.background = color; li.append(i, texto); return li;
+}));
+const pasoEje = max => [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000].find(p => max / p <= 5) || max / 4;
+
+let mover = [];                                      // lo que se actualiza al deslizar el minuto
+
+function pintarMapa(sesiones, base) {
+  const svg = $("gMapa"), todos = sesiones.flatMap(s => s.gps);
+  $("sRecorrido").hidden = !todos.length;
+  if (!todos.length) return;
+  let [y0, y1, x0, x1] = [Infinity, -Infinity, Infinity, -Infinity];
+  for (const q of todos) { y0 = Math.min(y0, q.lat); y1 = Math.max(y1, q.lat); x0 = Math.min(x0, q.lon); x1 = Math.max(x1, q.lon); }
+  const c = Math.cos((y0 + y1) / 2 * Math.PI / 180), ancho = (x1 - x0) * c * 111195 || 1, alto = (y1 - y0) * 111195 || 1;
+  const e = Math.min(316 / ancho, 280 / alto), H = Math.max(110, alto * e + 24) + 22;
+  const mx = (340 - ancho * e) / 2, my = (H - 22 - alto * e) / 2;
+  const xy = q => [mx + (q.lon - x0) * c * 111195 * e, my + (y1 - q.lat) * 111195 * e];
+  svg.setAttribute("viewBox", "0 0 340 " + H.toFixed(0));
+  svg.setAttribute("aria-label", "Recorrido visto desde arriba, con el norte arriba");
+  const dibujo = [crear("rect", { width: 340, height: H - 22, rx: 10, fill: "#eef3f7" })];
+  for (const s of sesiones) {
+    const salto = Math.ceil(s.gps.length / 700), pts = s.gps.filter((q, i) => i % salto === 0 || i === s.gps.length - 1).map(xy);
+    dibujo.push(crear("path", { d: linea(pts), fill: "none", stroke: s.nado ? COLOR.nado : COLOR.kayak, "stroke-width": 2, "stroke-linejoin": "round", opacity: .75 }));
+  }
+  const escala = [50, 100, 200, 500, 1000, 2000, 5000, 10000].findLast(m => m * e <= 120) || 50;
+  dibujo.push(crear("path", { d: `M10 ${H - 7}h${escala * e}`, stroke: COLOR.tinta, "stroke-width": 2 }),
+    crear("text", { x: 16 + escala * e, y: H - 3 }, escala < 1000 ? escala + " m" : escala / 1000 + " km"),
+    crear("text", { x: 334, y: H - 3, "text-anchor": "end" }, "Norte ↑"));
+  const marcas = sesiones.map(s => [s, crear("circle", { r: 6, fill: s.nado ? COLOR.nado : COLOR.kayak, stroke: "#fff", "stroke-width": 2 })]);
+  svg.replaceChildren(...dibujo, ...marcas.map(m => m[1]));
+  leyenda("lMapa", sesiones.map(s => s.nado ? [COLOR.nado, "Nado"] : [COLOR.kayak, "Kayak"]));
+  mover.push(min => marcas.forEach(([s, m]) => {
+    const p = posicion(s, base.t0 + min * 60);
+    m.setAttribute("visibility", p ? "visible" : "hidden");
+    if (p) { const [x, y] = xy(p); m.setAttribute("cx", x); m.setAttribute("cy", y); }
   }));
-  $("sTramosTxt").textContent = (ritmo ? "Ritmo (min /100 m)" : "Velocidad (km/h)") + " cada " + (s.paso < 1000 ? s.paso + " m" : s.paso / 1000 + " km");
-  const tope = Math.max(...s.tramos.map(x => x.v));
-  $("sTramos").replaceChildren(...s.tramos.map(x => {
+}
+
+// Gráfica de una línea a lo largo de los minutos
+function pintarLinea(id, serie, { y0, y1, x1, color, fondo = () => [], marcasY, titulo }) {
+  const svg = $(id), H = 198, L = 34, R = 334, T = 10, B = 162;
+  const x = m => L + (R - L) * m / x1, y = v => B - (B - T) * (v - y0) / (y1 - y0);
+  svg.setAttribute("viewBox", `0 0 340 ${H}`); svg.setAttribute("aria-label", titulo);
+  const p = [...fondo(x, y, { L, R, T, B })];
+  for (const v of marcasY) p.push(crear("path", { d: `M${L} ${y(v)}H${R}`, stroke: COLOR.eje, "stroke-width": .7 }), crear("text", { x: L - 5, y: y(v) + 4, "text-anchor": "end" }, v));
+  const paso = pasoEje(x1);
+  for (let m = 0; m <= x1; m += paso) p.push(crear("text", { x: x(m), y: B + 15, "text-anchor": "middle" }, m));
+  p.push(crear("text", { x: (L + R) / 2, y: H - 4, "text-anchor": "middle" }, "Minuto de la sesión"));
+  let d = "", antes = null;
+  for (const [m, v] of serie) { d += (antes !== null && m - antes <= 2.5 ? "L" : "M") + x(m).toFixed(1) + " " + y(v).toFixed(1); antes = m; }
+  p.push(crear("path", { d, fill: "none", stroke: color, "stroke-width": 2, "stroke-linejoin": "round" }));
+  const cursor = crear("path", { stroke: COLOR.tinta, "stroke-width": 1, visibility: "hidden" });
+  svg.replaceChildren(...p, cursor);
+  mover.push(m => { cursor.setAttribute("visibility", m <= x1 ? "visible" : "hidden"); cursor.setAttribute("d", `M${x(Math.min(m, x1))} ${T}V${B}`); });
+}
+
+// El reloj salta entre dos grados enteros: se queda la mediana de cada minuto
+function porMinuto(serie) {
+  const grupos = new Map();
+  for (const [m, v] of serie) { const k = Math.floor(m); grupos.set(k, [...(grupos.get(k) || []), v]); }
+  return [...grupos].map(([k, v]) => [k + .5, v.sort((a, b) => a - b)[v.length >> 1]]);
+}
+const banda = t => BANDAS.find(b => t >= b[0]);
+function pintarTemperatura() {
+  const serie = sonda ? sonda.map(f => [f.m, f.temp]) : nado ? porMinuto(nado.serieTemp) : [];
+  $("sAgua").hidden = serie.length < 2;
+  if (serie.length < 2) return [];
+  const v = serie.map(q => q[1]), media = [...v].sort((a, b) => a - b)[v.length >> 1];
+  const y0 = Math.floor(Math.min(...v)) - 2, y1 = Math.ceil(Math.max(...v)) + 2, tmax = sonda ? sonda.at(-1).tmax : banda(media)[3];
+  const x1 = Math.max(serie.at(-1)[0], nado ? nado.durPuntos / 60 : 0, tmax) + 1;
+  const vistas = BANDAS.filter(b => b[1] > y0 && b[0] < y1), marcasY = [], paso = y1 - y0 > 10 ? 5 : 2;
+  for (let k = Math.ceil(y0 / paso) * paso; k <= y1; k += paso) marcasY.push(k);
+  $("sAguaTxt").textContent = "Temperatura del agua (°C), según " + (sonda ? "la sonda" : "el reloj");
+  pintarLinea("gTemp", serie, { y0, y1, x1, color: "#0f2540", marcasY, titulo: "Temperatura del agua durante la sesión, sobre las bandas de la boya",
+    fondo: (x, y, { L, R, T, B }) => [
+      ...vistas.map(b => crear("rect", { x: L, width: R - L, y: y(Math.min(b[1], y1)), height: y(Math.max(b[0], y0)) - y(Math.min(b[1], y1)), fill: b[2] })),
+      ...(tmax ? [crear("path", { d: `M${x(tmax)} ${T}V${B}`, stroke: "#c0392b", "stroke-width": 2, "stroke-dasharray": "5 3" })] : [])] });
+  leyenda("lTemp", [...vistas.map(b => [b[2], b[4] + " · " + b[3] + " min"]), ...(tmax ? [["#c0392b", (sonda ? "Tiempo máximo: " : "Máximo de su banda: ") + tmax + " min"]] : [])]);
+  return serie;
+}
+
+function filasDe(s, acompano) {
+  const ritmo = s.nado || acompano, marcha = v => ritmo ? reloj(100 / v) : coma(v * 3.6, 1), u = ritmo ? " /100 m" : " km/h", sd = s.parado === null;
+  return { marcha, ritmo, valores: {
+    "Hora de inicio": s.inicio.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" }),
+    "Tiempo total": reloj(s.total), "Distancia": coma(s.dist / 1000, 2) + " km",
+    [ritmo ? "Ritmo medio" : "Media"]: marcha(s.dist / s.total) + u,
+    "En movimiento": sd ? "s/d" : reloj(s.total - s.parado),
+    [s.nado ? "Sin brazadas" : "Parado o casi parado"]: sd ? "s/d" : reloj(s.parado),
+    ...(s.nado ? {} : { "Paradas": String(s.paradas.length) }),
+    ...(sd || s.total <= s.parado ? {} : { [(ritmo ? "Ritmo" : "Media") + " en movimiento"]: marcha(s.dist / (s.total - s.parado)) + u }),
+    ...(acompano ? {} : { ["Mejor tramo de " + (s.nado ? "500 m" : "1 km")]: s.mejor ? marcha(s.largoMejor / s.mejor) + u : "s/d" }),
+    ...(s.nado ? { "Agua según el reloj": s.temp === null ? "s/d" : "≈ " + s.temp + " °C" } : {}) } };
+}
+const fila = (celdas, clase) => {
+  const tr = document.createElement("tr"); if (clase) tr.className = clase;
+  celdas.forEach((c, i) => { const x = document.createElement(i ? "td" : "th"); if (!i) x.scope = "row"; x.textContent = c; tr.append(x); }); return tr;
+};
+
+function pintarTramos(s, f, nombre) {
+  const h = document.createElement("h3"), ol = document.createElement("ol"), tope = Math.max(...s.tramos.map(x => x.v));
+  h.textContent = nombre + (f.ritmo ? "ritmo (min /100 m)" : "velocidad (km/h)") + " cada " + (s.paso < 1000 ? s.paso + " m" : s.paso / 1000 + " km");
+  ol.className = "tramos";
+  ol.append(...s.tramos.map(x => {
     const li = document.createElement("li"), et = document.createElement("span"), caja = document.createElement("div"), barra = document.createElement("i"), val = document.createElement("b");
-    et.textContent = "hasta " + coma(x.b / 1000, 1) + " km";
-    barra.style.width = x.v / tope * 100 + "%";
-    val.textContent = marcha(x.v);
+    et.textContent = "hasta " + coma(x.b / 1000, 1) + " km"; val.textContent = f.marcha(x.v);
+    barra.style.width = x.v / tope * 100 + "%"; barra.style.background = s.nado ? COLOR.nado : COLOR.kayak;
     caja.append(barra); li.append(et, caja, val); return li;
   }));
-  $("sNota").textContent = "Barra más larga = más rápido. " + (s.nado
-    ? "El tiempo total es el que cuenta para el frío. La temperatura del reloj es orientativa: manda la sonda."
-    : acompano ? "Es el ritmo del kayak: solo vale como ritmo del nadador si ibas a su lado."
-    : "El viento y la corriente cambian la velocidad y pueden ocultar una parada.");
+  return [h, ol];
+}
+
+function pintar() {
+  const dos = nado && kayak, base = nado || kayak, sesiones = [nado, kayak].filter(Boolean);
+  mover = [];
+  const acompano = !!kayak && (!!dos || $("sModo").value === "acompano");
+  $("sModoCaja").hidden = !kayak || !!dos;
+  $("sResumen").hidden = !base; $("sCifras").hidden = !!dos; $("sCab").replaceChildren();
+  cruce = dos ? cruzar() : null;
+  $("sNoCoinciden").hidden = !dos || !!cruce;
+  $("sNoCoinciden").textContent = "⚠ Estos dos archivos no coinciden al menos 5 minutos en la hora: no puedo medir la distancia entre los dos.";
+  const f = sesiones.map(s => filasDe(s, !s.nado && acompano));
+  const fecha = s => s.inicio.toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" });
+  if (dos) {
+    const misma = fecha(nado) === fecha(kayak);
+    $("sTitulo").textContent = misma ? "Nado y kayak · " + fecha(nado) : "Nado y kayak: dos días distintos";
+    const cab = fila(["", "Nado", "Kayak"], "tres"); $("sCab").replaceChildren(cab);
+    for (const td of cab.querySelectorAll("td")) { const th = document.createElement("th"); th.scope = "col"; th.textContent = td.textContent; td.replaceWith(th); }
+    const n = f[0].valores, k = f[1].valores, filas = misma ? [] : [["Día", ...sesiones.map(s => s.inicio.toLocaleDateString("es-ES"))]];
+    for (const c of ["Hora de inicio", "Tiempo total", "Distancia", "Ritmo medio", "En movimiento", "Ritmo en movimiento"]) filas.push([c, n[c] || "s/d", k[c] || "s/d"]);
+    filas.splice(misma ? 5 : 6, 0, ["Parado", n["Sin brazadas"], k["Parado o casi parado"]]);
+    filas.push(["Mejor 500 m", n["Mejor tramo de 500 m"], "–"]);
+    $("sDatos").replaceChildren(...filas.map(x => fila(x, "tres")));
+    if (cruce) $("sJuntos").replaceChildren(fila(["Habitual (mediana)", coma(cruce.mediana, 0) + " m"]),
+      fila(["Máxima", coma(cruce.max[1], 0) + " m (min " + Math.round(cruce.max[0]) + ")"]), fila(["Tiempo a más de 50 m", reloj(cruce.lejos)]));
+  } else if (base) {
+    $("sTitulo").textContent = (nado ? "Nado" : "Kayak") + " · " + fecha(base) + ", " + f[0].valores["Hora de inicio"];
+    $("sTotal").textContent = reloj(base.total); $("sDist").textContent = coma(base.dist / 1000, 2);
+    $("sMedio").textContent = f[0].marcha(base.dist / base.total); $("sMedioTxt").textContent = f[0].ritmo ? "Ritmo medio /100 m" : "Media (km/h)";
+    $("sDatos").replaceChildren(...Object.entries(f[0].valores).filter(([k]) => !["Hora de inicio", "Tiempo total", "Distancia", "Ritmo medio", "Media"].includes(k)).map(x => fila(x)));
+  }
+  $("sRecorrido").hidden = !base;
+  if (base) pintarMapa(sesiones, base);
+  $("sSeparacion").hidden = !cruce;
+  if (cruce) {
+    const tope = Math.max(20, cruce.max[1]), paso = pasoEje(tope), marcasY = [];
+    for (let v = 0; v <= tope; v += paso) marcasY.push(v);
+    pintarLinea("gDist", cruce.serie, { y0: 0, y1: tope * 1.05, x1: nado.durPuntos / 60, color: COLOR.nado, marcasY, titulo: "Distancia en metros entre nadador y kayak durante la sesión" });
+  }
+  const temps = pintarTemperatura();
+  $("sTramos").replaceChildren(...sesiones.flatMap((s, i) => pintarTramos(s, f[i], s.nado ? "Nado: " : "Kayak: ")));
+  $("sNota").textContent = (base ? "Barra más larga = más rápido. " : "") + (cruce ? "La distancia sale de dos GPS: puede fallar varios metros, y más en el reloj del nadador. Sirve para repasar, no para vigilar. "
+    : acompano && !dos ? "Es el ritmo del kayak: solo vale como ritmo del nadador si ibas a su lado. " : "") +
+    (sonda ? "La curva de la sonda se cuenta desde que inicias la sesión en la boya, no por la hora. " : nado ? "La temperatura del reloj es orientativa: manda la sonda. " : "") +
+    (nado ? "El tiempo total es el que cuenta para el frío." : "");
+  if (!base) return;
+  const cerca = (serie, m, margen) => { const q = serie.reduce((a, b) => !a || Math.abs(b[0] - m) < Math.abs(a[0] - m) ? b : a, null); return q && Math.abs(q[0] - m) <= margen ? q[1] : null; };
+  $("sMin").max = Math.floor(base.durPuntos / 30) / 2;
+  $("sMin").oninput = () => {
+    const m = +$("sMin").value, sep = cruce ? cerca(cruce.serie, m, .3) : null, ag = cerca(temps, m, 1.5);
+    mover.forEach(g => g(m));
+    $("sLectura").textContent = "Minuto " + coma(m, m % 1 ? 1 : 0) + (cruce ? " · " + (sep === null ? "sin distancia" : "separados " + Math.round(sep) + " m") : "") + (ag !== null ? " · agua " + coma(ag, sonda ? 1 : 0) + " °C" : "");
+  };
+  $("sMin").value = cruce ? cruce.max[0] : 0;         // empieza donde más os separasteis
+  $("sMin").oninput();
 }
 
 $("sModo").onchange = pintar;
+$("sQuitar").onclick = () => {
+  nado = kayak = sonda = cruce = null; $("sResultado").hidden = $("sQuitar").hidden = true;
+  $("sBoton").textContent = "Elegir archivos"; $("sEstado").textContent = "Elige el archivo del nadador, el del kayak o los dos.";
+};
 $("sArchivo").onchange = async e => {
-  const f = e.target.files[0];
+  const archivos = [...e.target.files], fallos = [], nuevos = {};
   e.target.value = "";                               // permite volver a elegir el mismo archivo
-  if (!f) return;
-  $("sResultado").hidden = true;
+  if (!archivos.length) return;
   $("sEstado").textContent = "Leyendo…";
-  try {
-    if (f.size > MAX_BYTES) throw new Error("El archivo es demasiado grande.");
-    sesion = analizar(leerFit(await sacarFit(new Uint8Array(await f.arrayBuffer()))));
-    pintar();
-    $("sResultado").hidden = false;
-    $("sEstado").textContent = "Leído: " + f.name;
-  } catch (err) {
-    $("sEstado").textContent = "⚠ " + (err instanceof RangeError || err instanceof TypeError ? "No he podido leer el archivo: parece dañado." : err.message);
+  for (const a of archivos) {
+    try {
+      if (a.size > MAX_BYTES) throw new Error("El archivo es demasiado grande.");
+      const esCsv = /\.(csv|txt)$/i.test(a.name);
+      const s = esCsv ? leerSonda(await a.text()) : analizar(leerFit(await sacarFit(new Uint8Array(await a.arrayBuffer()))));
+      const tipo = esCsv ? "sonda" : s.nado ? "nado" : "kayak";
+      if (nuevos[tipo]) throw new Error("Solo puedo juntar uno de nado y uno de kayak.");
+      nuevos[tipo] = s;
+    } catch (err) {
+      fallos.push(a.name + ": " + (err instanceof RangeError || err instanceof TypeError ? "no he podido leerlo, parece dañado." : err.message));
+    }
   }
+  nado = nuevos.nado || nado; kayak = nuevos.kayak || kayak; sonda = nuevos.sonda || sonda;
+  const hay = [nado && "nado", kayak && "kayak", sonda && "sonda"].filter(Boolean);
+  if (hay.length) pintar();
+  $("sResultado").hidden = $("sQuitar").hidden = !hay.length;
+  $("sBoton").textContent = !hay.length ? "Elegir archivos" : nado && kayak ? "Cambiar un archivo" : "Añadir otro archivo";
+  $("sEstado").textContent = (fallos.length ? "⚠ " + fallos.join(" ") + " " : "") + (hay.length ? "Abierto: " + hay.join(", ") + "." : "");
 };
 }
 </script>
