@@ -82,6 +82,25 @@
   .hora { margin:12px 0 0; font-size:.92rem; color:#4a5a66; }
   .vieja { background:#fff4e5; border-left:4px solid var(--naranja); padding:10px 12px; border-radius:8px; margin:12px 0 0; font-weight:600; }
 
+  .consejos { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(5, minmax(0,1fr)); gap:0 4px; }
+  .consejos li { display:contents; }
+  .consejos button { order:1; display:flex; flex-direction:column; align-items:center; gap:4px; background:none; color:var(--navy); padding:6px 0; min-height:0; border-radius:10px; font:600 .78rem/1.15 Barlow, system-ui, sans-serif; text-transform:none; letter-spacing:0; border:2px solid transparent; }
+  .consejos svg { width:44px; height:44px; }
+  .consejos button[aria-expanded=true] { background:var(--hielo); border-color:var(--teal2); }
+  .consejos p { order:2; grid-column:1 / -1; margin:10px 0 0; font-size:.95rem; }
+  .consejos button[aria-expanded=false] + p { display:none; }
+  @media (min-width:1120px) {   /* pantalla ancha: columna lateral con todos los textos a la vista */
+    main { position:relative; }
+    .lateral { position:absolute; top:16px; bottom:16px; right:calc(100% + 4px); width:250px; }
+    @media (min-height:830px) { .lateral .tarjeta { position:sticky; top:16px; } }
+    .consejos { display:block; }
+    .consejos li { display:grid; grid-template-columns:48px minmax(0,1fr); gap:0 12px; align-items:start; }
+    .consejos li + li { margin-top:14px; }
+    .consejos button, .consejos button[aria-expanded=true] { padding:0; background:none; border:0; cursor:default; }
+    .consejos button span { display:none; }
+    .consejos p, .consejos button[aria-expanded=false] + p { display:block; grid-column:2; margin:0; font-size:.88rem; line-height:1.35; }
+    .consejos p b { display:block; }
+  }
   .campo { display:block; margin:0 0 12px; font-weight:600; }
   .campo small { font-weight:400; color:#4a5a66; }
   .campo input { display:block; width:100%; min-height:48px; margin-top:4px; font:600 1.05rem Barlow, system-ui, sans-serif; color:var(--navy); background:#fff; border:2px solid var(--teal2); border-radius:12px; padding:8px 12px; }
@@ -152,6 +171,24 @@
 
 <main>
   <div class="aviso" id="sinBT">Este navegador no tiene Web Bluetooth. En Android usa <b>Chrome</b>; en ordenador, Chrome o Edge. La página debe abrirse desde una dirección <b>https</b>.</div>
+
+  <aside class="lateral" aria-labelledby="cTitulo">
+    <section class="tarjeta" id="consejos">
+      <h2 id="cTitulo">Antes de entrar al agua</h2>
+      <ul class="consejos">
+        <li><button type="button" aria-expanded="true" aria-controls="cTexto0"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="14" cy="17" r="5" fill="currentColor"/><circle cx="34" cy="17" r="5" fill="currentColor"/><path d="M6 31c1-5 4-7 8-7s7 2 8 7M26 31c1-5 4-7 8-7s7 2 8 7" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 40q5-5 10 0t10 0t10 0t10 0" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Con alguien</span></button>
+          <p id="cTexto0"><b>Nada acompañado.</b> Con otra persona, un kayak de apoyo o alguien vigilando desde tierra.</p></li>
+        <li><button type="button" aria-expanded="false" aria-controls="cTexto1"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="17" y="8" width="14" height="21" rx="7" fill="#ff7a1a"/><path d="M17 18.500h14" stroke="#fff" stroke-width="3"/><path d="M24 29v5" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 40q5-5 10 0t10 0t10 0t10 0" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Con boya</span></button>
+          <p id="cTexto1"><b>Lleva boya de seguridad.</b> De color vivo, para que te vean los barcos. Ayuda a verte, pero no sustituye a la compañía.</p></li>
+        <li><button type="button" aria-expanded="false" aria-controls="cTexto2"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="13" y="5" width="22" height="38" rx="4" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M24 14a5 5 0 0 1 5 5c0 4-5 9-5 9s-5-5-5-9a5 5 0 0 1 5-5z" fill="#ff7a1a"/><path d="M22 37h4" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Avisa</span></button>
+          <p id="cTexto2"><b>Avisa a alguien en tierra.</b> Di la zona, la hora de entrada y la de salida. Crea la ficha en «Quién va hoy» y compártela.</p></li>
+        <li><button type="button" aria-expanded="false" aria-controls="cTexto3"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="15" r="6" fill="#ff7a1a"/><path d="M24 3v2M12 15h-2M38 15h-2M15.500 6.500l1.500 1.500M32.500 6.500l-1.500 1.500" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 31q5-5 10 0t10 0t10 0t10 0" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 41q5-5 10 0t10 0t10 0t10 0" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Mira el mar</span></button>
+          <p id="cTexto3"><b>Consulta el mar y el tiempo.</b> Viento, olas, marea, corrientes y temperatura del agua. Si tienes dudas, no entres.</p></li>
+        <li><button type="button" aria-expanded="false" aria-controls="cTexto4"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="27" r="15" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M24 27V18M20 5h8M24 5v6" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M24 27l6 5" stroke="#ff7a1a" stroke-width="3.400" stroke-linecap="round"/></svg><span>Tus límites</span></button>
+          <p id="cTexto4"><b>Conoce tus límites.</b> Entra poco a poco y sal antes de tener mucho frío o cansancio. Siempre puedes darte la vuelta.</p></li>
+      </ul>
+    </section>
+  </aside>
 
   <section class="tarjeta" id="tiempo">
     <h2><label for="zona">Zona de nado</label></h2>
@@ -876,6 +913,13 @@ $("sArchivo").onchange = async e => {
   $("sBoton").textContent = !hay.length ? "Elegir archivos" : nado && kayak ? "Cambiar un archivo" : "Añadir otro archivo";
   $("sEstado").textContent = (fallos.length ? "⚠ " + fallos.join(" ") + " " : "") + (hay.length ? "Abierto: " + hay.join(", ") + "." : "");
 };
+}
+</script>
+<script>
+// Consejos: en el móvil se ve un texto cada vez, el del pictograma pulsado
+{
+const botones = document.querySelectorAll(".consejos button");
+botones.forEach(b => b.onclick = () => botones.forEach(x => x.setAttribute("aria-expanded", x === b)));
 }
 </script>
 <script>
