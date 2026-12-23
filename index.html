@@ -68,6 +68,11 @@
   details summary { cursor:pointer; font-family:Oswald, sans-serif; text-transform:uppercase; color:var(--navy); font-size:1.05rem; }
   #log { font-family:ui-monospace, Consolas, monospace; font-size:.8rem; background:var(--navy); color:#cfe3f0; border-radius:10px; padding:10px; height:150px; overflow-y:auto; white-space:pre-wrap; margin-top:10px; }
 
+  select { width:100%; min-height:48px; font:600 1.05rem Barlow, system-ui, sans-serif; color:var(--navy); background:var(--hielo); border:2px solid var(--teal2); border-radius:12px; padding:8px 12px; margin-bottom:12px; }
+  select:focus-visible { outline:3px solid var(--naranja); outline-offset:2px; }
+  .hora { margin:12px 0 0; font-size:.92rem; color:#4a5a66; }
+  .vieja { background:#fff4e5; border-left:4px solid var(--naranja); padding:10px 12px; border-radius:8px; margin:12px 0 0; font-weight:600; }
+
   .aviso { background:#fff4e5; border-left:4px solid var(--naranja); padding:10px 12px; border-radius:8px; font-size:.95rem; display:none; margin-bottom:16px; }
   footer { background:var(--navy); color:#d6e2ec; padding:22px 18px 28px; }
   footer div { max-width:560px; margin:0 auto; }
@@ -99,6 +104,19 @@
 
 <main>
   <div class="aviso" id="sinBT">Este navegador no tiene Web Bluetooth. En Android usa <b>Chrome</b>; en ordenador, Chrome o Edge. La página debe abrirse desde una dirección <b>https</b>.</div>
+
+  <section class="tarjeta" id="tiempo">
+    <h2><label for="zona">Zona de nado</label></h2>
+    <select id="zona" disabled><option>Cargando…</option></select>
+    <div class="valores">
+      <div><b class="cifra" id="mTemp">–</b><span>Aire (°C)</span></div>
+      <div><b class="cifra" id="mViento">–</b><span id="mDir">Viento (km/h)</span></div>
+      <div><b class="cifra" id="mLluvia">–</b><span>Lluvia 10 min (mm)</span></div>
+    </div>
+    <p class="hora" id="mHora" aria-live="polite"></p>
+    <p class="vieja" id="mVieja" hidden></p>
+    <p class="nota">Es el tiempo de una estación cercana, no el de tu playa, y no incluye olas ni temperatura del agua. Mira siempre el mar antes de entrar.</p>
+  </section>
 
   <section class="tarjeta">
     <h2>Lo que tiene guardado la boya</h2>
@@ -237,6 +255,55 @@ $("btnInicio").onclick = () => enviar("INICIO").then(() => enviar("VER"));
 $("btnFin").onclick = () => enviar("FIN").then(() => enviar("VER"));
 
 if (!navigator.bluetooth) { $("sinBT").style.display = "block"; $("btnConectar").disabled = true; }
+}
+</script>
+<script>
+// Tarjeta "Zona de nado": lee meteo.json (lo genera meteo.py en GitHub cada media hora)
+{
+const $ = id => document.getElementById(id);
+const VIEJA_MIN = 90;          // a partir de aquí avisamos de que el dato es antiguo
+const RUMBOS = ["N", "NE", "E", "SE", "S", "SO", "O", "NO"];
+let zonas = [];
+
+const texto = (v, decimales) => v === null || v === undefined ? "s/d" : v.toFixed(decimales).replace(".", ",");
+
+function pintar() {
+  const z = zonas.find(x => x.zona === $("zona").value);
+  if (!z) return;
+  $("mTemp").textContent = texto(z.temp, 1);
+  $("mViento").textContent = z.viento === null ? "s/d" : Math.round(z.viento * 3.6);
+  $("mDir").textContent = "Viento (km/h)" + (z.viento && z.dir_viento !== null ? " del " + RUMBOS[Math.round(z.dir_viento / 45) % 8] : "");
+  $("mLluvia").textContent = texto(z.lluvia, 1);
+  const hora = new Date(z.hora_utc);
+  const min = Math.round((Date.now() - hora) / 60000);
+  $("mHora").textContent = "Medido a las " + hora.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" }) +
+    " (" + (min < 120 ? "hace " + min + " min" : "el " + hora.toLocaleDateString("es-ES")) + ") en " + z.estacion + ". Datos: MeteoGalicia.";
+  $("mVieja").hidden = min <= VIEJA_MIN;
+  $("mVieja").textContent = "⚠ Dato antiguo: no lo uses para decidir.";
+}
+
+async function cargar() {
+  try {
+    const r = await fetch("meteo.json?t=" + Date.now(), { cache: "no-store" });
+    if (!r.ok) throw new Error(r.status);
+    zonas = await r.json();
+    let elegida = $("zona").disabled ? null : $("zona").value;
+    try { elegida = elegida || localStorage.getItem("zona"); } catch (e) {}
+    $("zona").replaceChildren(...zonas.map(z => new Option(z.zona, z.zona)));
+    if (zonas.some(z => z.zona === elegida)) $("zona").value = elegida;
+    $("zona").disabled = false;
+    pintar();
+  } catch (e) {
+    if (zonas.length) { pintar(); return; }   // sin cobertura: se queda el último dato con su hora
+    $("zona").replaceChildren(new Option("Tiempo no disponible"));
+    $("mHora").textContent = "No se ha podido cargar el tiempo. Comprueba la conexión y recarga.";
+  }
+}
+
+$("zona").onchange = () => { try { localStorage.setItem("zona", $("zona").value); } catch (e) {} pintar(); };
+setInterval(cargar, 5 * 60000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) cargar(); });
+cargar();
 }
 </script>
 </body>
