@@ -82,6 +82,22 @@
   .hora { margin:12px 0 0; font-size:.92rem; color:#4a5a66; }
   .vieja { background:#fff4e5; border-left:4px solid var(--naranja); padding:10px 12px; border-radius:8px; margin:12px 0 0; font-weight:600; }
 
+  #sArchivo { position:absolute; width:1px; height:1px; opacity:0; }
+  .subir { display:flex; align-items:center; justify-content:center; min-height:48px; padding:14px; border-radius:12px; background:var(--teal); color:#fff; cursor:pointer; font:500 1.05rem Oswald, "Arial Narrow", system-ui, sans-serif; text-transform:uppercase; letter-spacing:.03em; }
+  #sArchivo:focus-visible + .subir { outline:3px solid var(--naranja); outline-offset:2px; }
+  #sesion h3 { margin:18px 0 8px; font-size:1rem; color:var(--teal); }
+  #sesion .valores .cifra { font-size:1.35rem; }
+  #sModo { margin:12px 0 0; }
+  .datos { width:100%; border-collapse:collapse; margin-top:12px; }
+  .datos th { text-align:left; font-weight:400; color:#4a5a66; padding:7px 8px 7px 0; }
+  .datos td { text-align:right; font-weight:600; padding:7px 0; white-space:nowrap; }
+  .datos tr + tr > * { border-top:1px solid #dde5ec; }
+  .tramos { display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:4px 10px; align-items:center; font-size:.9rem; margin:0; padding:0; list-style:none; }
+  .tramos li { display:contents; }
+  .tramos i { display:block; height:14px; background:var(--teal2); border-radius:0 4px 4px 0; }
+  .tramos span { color:#4a5a66; white-space:nowrap; }
+  .tramos b { text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums; }
+
   .aviso { background:#fff4e5; border-left:4px solid var(--naranja); padding:10px 12px; border-radius:8px; font-size:.95rem; display:none; margin-bottom:16px; }
   footer { background:var(--navy); color:#d6e2ec; padding:22px 18px 28px; }
   footer div { max-width:560px; margin:0 auto; }
@@ -187,6 +203,30 @@
       <button class="navy" id="btnFin" disabled>Terminar</button>
     </div>
     <p class="nota">Con la sesión iniciada la boya no acepta cambios de ajustes.</p>
+  </section>
+
+  <section class="tarjeta" id="sesion">
+    <h2>Subir sesión</h2>
+    <p style="margin:0 0 12px">Abre el archivo de tu reloj para ver tu travesía a nado o en kayak. <b>Se lee aquí mismo: no se envía ni se guarda.</b></p>
+    <input type="file" id="sArchivo">
+    <label class="subir" for="sArchivo">Elegir archivo</label>
+    <p class="hora" id="sEstado" role="status">En Garmin Connect, desde el navegador: engranaje → Exportar archivo.</p>
+    <div id="sResultado" hidden>
+      <label id="sModoCaja"><select id="sModo" aria-label="Tipo de salida en kayak">
+        <option value="entreno">Kayak: entreno</option>
+        <option value="acompano">Kayak: acompaño a un nadador</option>
+      </select></label>
+      <h3 id="sTitulo"></h3>
+      <div class="valores">
+        <div><b class="cifra" id="sTotal">–</b><span>Tiempo total</span></div>
+        <div><b class="cifra" id="sDist">–</b><span>Distancia (km)</span></div>
+        <div><b class="cifra" id="sMedio">–</b><span id="sMedioTxt"></span></div>
+      </div>
+      <table class="datos"><tbody id="sDatos"></tbody></table>
+      <h3 id="sTramosTxt"></h3>
+      <ol class="tramos" id="sTramos"></ol>
+      <p class="nota" id="sNota"></p>
+    </div>
   </section>
 
   <section class="tarjeta">
@@ -357,6 +397,203 @@ $("zona").onchange = () => { try { localStorage.setItem("zona", $("zona").value)
 setInterval(cargar, 5 * 60000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) cargar(); });
 cargar();
+}
+</script>
+<script>
+// Tarjeta "Subir sesión": lee el archivo FIT del reloj dentro del navegador. No envía ni guarda nada.
+{
+const $ = id => document.getElementById(id);
+const MAX_BYTES = 30e6;
+let sesion = null;
+
+// Garmin entrega un .zip con el .fit dentro
+async function sacarFit(bytes) {
+  if (bytes[0] !== 0x50 || bytes[1] !== 0x4b) return bytes;
+  const v = new DataView(bytes.buffer);
+  let fin = bytes.length - 22;
+  while (fin >= 0 && v.getUint32(fin, true) !== 0x06054b50) fin--;
+  if (fin < 0) throw new Error("El .zip está incompleto. Vuelve a descargarlo.");
+  let p = v.getUint32(fin + 16, true);
+  for (let n = v.getUint16(fin + 10, true); n > 0; n--) {
+    const metodo = v.getUint16(p + 10, true), comp = v.getUint32(p + 20, true), real = v.getUint32(p + 24, true);
+    const largo = v.getUint16(p + 28, true), local = v.getUint32(p + 42, true);
+    const nombre = new TextDecoder().decode(bytes.subarray(p + 46, p + 46 + largo));
+    if (/\.fit$/i.test(nombre)) {
+      if (real > MAX_BYTES) throw new Error("El archivo es demasiado grande.");
+      const ini = local + 30 + v.getUint16(local + 26, true) + v.getUint16(local + 28, true);
+      const datos = bytes.slice(ini, ini + comp);
+      if (metodo === 0) return datos;
+      const flujo = new Blob([datos]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+      return new Uint8Array(await new Response(flujo).arrayBuffer());
+    }
+    p += 46 + largo + v.getUint16(p + 30, true) + v.getUint16(p + 32, true);
+  }
+  throw new Error("El .zip no contiene ningún archivo .fit.");
+}
+
+// Formato FIT: mensajes de definición (qué campos vienen) y de datos (sus valores)
+function leerFit(bytes) {
+  const v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  if (bytes.length < 14 || String.fromCharCode(...bytes.subarray(8, 12)) !== ".FIT")
+    throw new Error("No es un archivo FIT. Elige el .zip o el .fit que descargas del reloj (GPX y TCX aún no valen).");
+  let p = bytes[0];
+  const fin = p + v.getUint32(4, true), defs = {}, puntos = [];
+  let info = {}, hora = 0;
+  if (fin + 2 > bytes.length) throw new Error("El archivo está incompleto. Vuelve a descargarlo.");
+  let crc = 0;                                       // suma de comprobación: si no da 0, hay datos alterados
+  for (let i = 0; i < fin + 2; i++) {
+    crc ^= bytes[i];
+    for (let b = 0; b < 8; b++) crc = crc & 1 ? (crc >> 1) ^ 0xA001 : crc >> 1;
+  }
+  if (crc !== 0) throw new Error("El archivo está dañado. Vuelve a descargarlo.");
+  const numero = (pos, tam, le) => {
+    const x = tam === 1 ? v.getUint8(pos) : tam === 2 ? v.getUint16(pos, le) : tam === 4 ? v.getUint32(pos, le) : null;
+    return x === 2 ** (8 * tam) - 1 ? null : x;     // todo unos = "sin dato"
+  };
+  while (p < fin) {
+    const cab = bytes[p++], comprimida = cab & 0x80;
+    const tipo = comprimida ? (cab >> 5) & 3 : cab & 15;
+    if (!comprimida && cab & 0x40) {
+      const le = bytes[p + 1] === 0, d = { le, global: v.getUint16(p + 2, le), campos: [], extra: 0 };
+      let n = bytes[p + 4];
+      for (p += 5; n > 0; n--, p += 3) d.campos.push([bytes[p], bytes[p + 1]]);
+      if (cab & 0x20) for (n = bytes[p++]; n > 0; n--, p += 3) d.extra += bytes[p + 1];
+      defs[tipo] = d;
+      continue;
+    }
+    const d = defs[tipo];
+    if (!d) throw new Error("El archivo está dañado.");
+    const m = {};
+    for (const [num, tam] of d.campos) { m[num] = p + tam <= fin ? numero(p, tam, d.le) : null; p += tam; }
+    p += d.extra;
+    if (m[253]) hora = m[253];
+    else if (comprimida) hora += ((cab & 31) - (hora & 31) + 32) & 31;
+    if (d.global === 20 && m[5] != null)            // 20 = punto: 5 distancia (cm), 4 cadencia, 13 temperatura
+      puntos.push({ t: hora, d: m[5] / 100, cad: m[4] ?? null, temp: m[13] == null || m[13] === 127 ? null : m[13] > 127 ? m[13] - 256 : m[13] });
+    if (d.global === 18) info = { deporte: m[5], sub: m[6], total: m[7] ? m[7] / 1000 : null };   // 18 = sesión
+  }
+  return { info, puntos };
+}
+
+function analizar({ info, puntos }) {
+  const nado = info.deporte === 5, kayak = info.deporte === 41;
+  if (nado && info.sub === 17) throw new Error("Es una sesión de piscina. De momento solo leo aguas abiertas y kayak.");
+  if (!nado && !kayak) throw new Error("Esta actividad no es de aguas abiertas ni de kayak.");
+  puntos = puntos.filter((q, i) => i === 0 || (q.t > puntos[i - 1].t && q.d >= puntos[i - 1].d));
+  if (puntos.length < 60 || puntos.at(-1).d < 200) throw new Error("La sesión es demasiado corta para analizarla.");
+  const t0 = puntos[0].t, t = puntos.map(q => q.t - t0), d = puntos.map(q => q.d);
+  const interpola = (xs, ys, x) => {
+    let a = 0, b = xs.length - 1;
+    if (x <= xs[0]) return ys[0];
+    if (x >= xs[b]) return ys[b];
+    while (b - a > 1) { const m = (a + b) >> 1; if (xs[m] < x) a = m; else b = m; }
+    return ys[a] + (ys[b] - ys[a]) * (x - xs[a]) / (xs[b] - xs[a] || 1);
+  };
+  const durPuntos = t.at(-1), total = Math.max(info.total || 0, durPuntos), dist = d.at(-1);
+
+  // Paradas. Nado: 10 s o más sin brazadas (un giro baja la velocidad, pero se sigue braceando).
+  // Kayak: el reloj no guarda paladas, así que solo queda ir a menos de 1 km/h durante 45 s.
+  let paradas = [];
+  if (nado) {
+    if (puntos.some(q => q.cad > 0)) {
+      let ini = null;
+      puntos.forEach((q, i) => {
+        const hueco = i > 0 && t[i] - t[i - 1] > 20;      // reloj en pausa
+        if ((q.cad === 0 || hueco) && ini === null) ini = hueco ? t[i - 1] : t[i];
+        if (ini !== null && (q.cad !== 0 || i === puntos.length - 1)) { if (t[i] - ini >= 10) paradas.push([ini, t[i]]); ini = null; }
+      });
+    } else paradas = null;
+  } else {
+    for (let x = 0; x + 45 <= durPuntos; x += 15) {
+      if ((interpola(t, d, x + 45) - interpola(t, d, x)) / 45 * 3.6 >= 1) continue;
+      const u = paradas.at(-1);
+      if (u && x - u[1] <= 45) u[1] = x + 45; else paradas.push([x, x + 45]);
+    }
+  }
+  const parado = paradas && paradas.reduce((s, [a, b]) => s + b - a, 0);
+
+  const largoMejor = nado ? 500 : 1000;
+  let mejor = null;
+  for (let i = 0; i < d.length && d[i] + largoMejor <= dist; i++) {
+    const s = interpola(d, t, d[i] + largoMejor) - t[i];
+    if (!mejor || s < mejor) mejor = s;
+  }
+
+  const base = nado ? 500 : 1000;
+  const paso = [1, 2, 5, 10, 20].map(k => k * base).find(k => dist / k <= 20) || 50000;
+  const tramos = [];
+  for (let a = 0; a < dist; a += paso) {
+    const b = Math.min(a + paso, dist);
+    if (b - a < 100) break;
+    const ta = a === 0 ? 0 : interpola(d, t, a), tb = b === dist ? durPuntos : interpola(d, t, b);
+    tramos.push({ a, b, v: (b - a) / (tb - ta) });
+  }
+  // El reloj tarda en enfriarse: se descartan los 3 primeros minutos
+  const temps = nado ? puntos.filter((q, i) => t[i] >= 180 && q.temp !== null).map(q => q.temp).sort((x, y) => x - y) : [];
+  return { nado, inicio: new Date((t0 + 631065600) * 1000), total, dist, parado, paradas, mejor, largoMejor, paso, tramos,
+           temp: temps.length ? temps[temps.length >> 1] : null };
+}
+
+const reloj = s => { s = Math.round(s); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), r = String(s % 60).padStart(2, "0");
+  return h ? h + ":" + String(m).padStart(2, "0") + ":" + r : m + ":" + r; };
+const coma = (x, n) => x.toFixed(n).replace(".", ",");
+
+function pintar() {
+  const s = sesion, acompano = !s.nado && $("sModo").value === "acompano", ritmo = s.nado || acompano;
+  const marcha = v => ritmo ? reloj(100 / v) : coma(v * 3.6, 1);
+  const unidad = ritmo ? "/100 m" : "km/h";
+  $("sModoCaja").hidden = s.nado;
+  $("sTitulo").textContent = (s.nado ? "Nado" : "Kayak") + " · " + s.inicio.toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" }) +
+    ", " + s.inicio.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
+  $("sTotal").textContent = reloj(s.total);
+  $("sDist").textContent = coma(s.dist / 1000, 2);
+  $("sMedio").textContent = marcha(s.dist / s.total);
+  $("sMedioTxt").textContent = ritmo ? "Ritmo medio /100 m" : "Media (km/h)";
+  const filas = [];
+  if (s.parado === null) filas.push(["Tiempo parado", "s/d"]);
+  else {
+    filas.push(["En movimiento", reloj(s.total - s.parado)], [s.nado ? "Sin brazadas" : "Parado o casi parado", reloj(s.parado)]);
+    if (!s.nado) filas.push([acompano ? "Paradas (avituallamientos u otras)" : "Paradas", String(s.paradas.length)]);
+    if (s.total > s.parado) filas.push([(ritmo ? "Ritmo" : "Media") + " en movimiento", marcha(s.dist / (s.total - s.parado)) + " " + unidad]);
+  }
+  if (!acompano) filas.push(["Mejor tramo de " + (s.nado ? "500 m" : "1 km"), s.mejor ? marcha(s.largoMejor / s.mejor) + " " + unidad : "s/d"]);
+  if (s.nado) filas.push(["Agua según el reloj", s.temp === null ? "s/d" : "≈ " + s.temp + " °C"]);
+  $("sDatos").replaceChildren(...filas.map(([a, b]) => {
+    const tr = document.createElement("tr"), th = document.createElement("th"), td = document.createElement("td");
+    th.scope = "row"; th.textContent = a; td.textContent = b; tr.append(th, td); return tr;
+  }));
+  $("sTramosTxt").textContent = (ritmo ? "Ritmo (min /100 m)" : "Velocidad (km/h)") + " cada " + (s.paso < 1000 ? s.paso + " m" : s.paso / 1000 + " km");
+  const tope = Math.max(...s.tramos.map(x => x.v));
+  $("sTramos").replaceChildren(...s.tramos.map(x => {
+    const li = document.createElement("li"), et = document.createElement("span"), caja = document.createElement("div"), barra = document.createElement("i"), val = document.createElement("b");
+    et.textContent = "hasta " + coma(x.b / 1000, 1) + " km";
+    barra.style.width = x.v / tope * 100 + "%";
+    val.textContent = marcha(x.v);
+    caja.append(barra); li.append(et, caja, val); return li;
+  }));
+  $("sNota").textContent = "Barra más larga = más rápido. " + (s.nado
+    ? "El tiempo total es el que cuenta para el frío. La temperatura del reloj es orientativa: manda la sonda."
+    : acompano ? "Es el ritmo del kayak: solo vale como ritmo del nadador si ibas a su lado."
+    : "El viento y la corriente cambian la velocidad y pueden ocultar una parada.");
+}
+
+$("sModo").onchange = pintar;
+$("sArchivo").onchange = async e => {
+  const f = e.target.files[0];
+  e.target.value = "";                               // permite volver a elegir el mismo archivo
+  if (!f) return;
+  $("sResultado").hidden = true;
+  $("sEstado").textContent = "Leyendo…";
+  try {
+    if (f.size > MAX_BYTES) throw new Error("El archivo es demasiado grande.");
+    sesion = analizar(leerFit(await sacarFit(new Uint8Array(await f.arrayBuffer()))));
+    pintar();
+    $("sResultado").hidden = false;
+    $("sEstado").textContent = "Leído: " + f.name;
+  } catch (err) {
+    $("sEstado").textContent = "⚠ " + (err instanceof RangeError || err instanceof TypeError ? "No he podido leer el archivo: parece dañado." : err.message);
+  }
+};
 }
 </script>
 </body>
