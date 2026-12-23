@@ -82,9 +82,9 @@
   .hora { margin:12px 0 0; font-size:.92rem; color:#4a5a66; }
   .vieja { background:#fff4e5; border-left:4px solid var(--naranja); padding:10px 12px; border-radius:8px; margin:12px 0 0; font-weight:600; }
 
-  .consejos { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(5, minmax(0,1fr)); gap:0 4px; }
+  .consejos { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:6px; }
   .consejos li { display:contents; }
-  .consejos button { order:1; display:flex; flex-direction:column; align-items:center; gap:4px; background:none; color:var(--navy); padding:6px 0; min-height:0; border-radius:10px; font:600 .78rem/1.15 Barlow, system-ui, sans-serif; text-transform:none; letter-spacing:0; border:2px solid transparent; }
+  .consejos button { order:1; display:flex; flex-direction:column; align-items:center; gap:4px; background:none; color:var(--navy); padding:6px 0; min-height:0; border-radius:10px; font:600 .88rem/1.15 Barlow, system-ui, sans-serif; text-transform:none; letter-spacing:0; border:2px solid transparent; }
   .consejos svg { width:44px; height:44px; }
   .consejos button[aria-expanded=true] { background:var(--hielo); border-color:var(--teal2); }
   .consejos p { order:2; grid-column:1 / -1; margin:10px 0 0; font-size:.95rem; }
@@ -92,7 +92,7 @@
   @media (min-width:1120px) {   /* pantalla ancha: columna lateral con todos los textos a la vista */
     main { position:relative; }
     .lateral { position:absolute; top:16px; bottom:16px; right:calc(100% + 4px); width:250px; }
-    @media (min-height:830px) { .lateral .tarjeta { position:sticky; top:16px; } }
+    @media (min-height:960px) { .lateral .tarjeta { position:sticky; top:16px; } }
     .consejos { display:block; }
     .consejos li { display:grid; grid-template-columns:48px minmax(0,1fr); gap:0 12px; align-items:start; }
     .consejos li + li { margin-top:14px; }
@@ -186,6 +186,8 @@
           <p id="cTexto3"><b>Consulta el mar y el tiempo.</b> Viento, olas, marea, corrientes y temperatura del agua. Si tienes dudas, no entres.</p></li>
         <li><button type="button" aria-expanded="false" aria-controls="cTexto4"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="27" r="15" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M24 27V18M20 5h8M24 5v6" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M24 27l6 5" stroke="#ff7a1a" stroke-width="3.400" stroke-linecap="round"/></svg><span>Tus límites</span></button>
           <p id="cTexto4"><b>Conoce tus límites.</b> Entra poco a poco y sal antes de tener mucho frío o cansancio. Siempre puedes darte la vuelta.</p></li>
+        <li><button type="button" aria-expanded="false" aria-controls="cTexto5"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M9 19h20l9-6v8" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="18" cy="28" r="10" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M28 28l10-7" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="18" cy="28" r="3.500" fill="#ff7a1a"/><path d="M42 8l2-2M43 14h3M38 7V4" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Pide ayuda</span></button>
+          <p id="cTexto5"><b>Lleva cómo pedir ayuda.</b> Móvil en funda estanca y un silbato, sobre todo si vas solo. En una emergencia, llama al 112.</p></li>
       </ul>
     </section>
   </aside>
@@ -250,6 +252,7 @@
         <p class="encontrado" id="qTierraInfo" hidden></p>
       </div>
       <label class="campo" style="margin-top:8px">Hora de entrada al agua<input type="time" id="qHora" required></label>
+      <label class="campo">Enlace de seguimiento <small>(opcional: Garmin LiveTrack u otro)</small><input id="qEnlace" type="url" inputmode="url" maxlength="400" placeholder="https://"></label>
       <datalist id="qLista"></datalist>
       <p class="vieja" id="qSolo" hidden>⚠ Nadie te acompaña ni vigila. Mejor no salir solo; si sales, manda la ficha a alguien antes de entrar.</p>
       <br>
@@ -1000,6 +1003,7 @@ function ficha() {
   const texto = ["VIXÍA · Salida a nadar", "Zona: " + ($("zona").disabled ? "sin indicar" : $("zona").value),
     linea("Nada", nado, nado.p.color, nado.p.tel), kayak ? linea("Kayak", kayak, kayak.p.color, kayak.p.tel) : "Kayak: no", tierra ? linea("En tierra", tierra, tierra.p.tel) : "En tierra: nadie",
     "", "Entrada: " + $("qHora").value + " · máximo " + T + " min y " + $("rD").value + " m", "Fuera del agua como tarde: " + hhmm(fin),
+    ...(/^https?:/i.test($("qEnlace").value.trim()) ? ["Seguimiento en directo: " + $("qEnlace").value.trim(), "Si el seguimiento se corta, puede ser falta de señal: cuenta la hora de arriba."] : []),
     ...(nado.p.aviso ? ["Avisar a: " + nado.p.aviso] : []), "", "Si a esa hora no hay noticias y no contesta, llama al 112."].join("\n");
   return { texto, nado: nado.nombre, kayak: kayak?.nombre || "", tierra: tierra?.nombre || "" };
 }
