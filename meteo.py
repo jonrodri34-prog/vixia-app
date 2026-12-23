@@ -1,4 +1,5 @@
 import json
+import time
 from urllib.request import urlopen
 
 ZONAS = {
@@ -16,8 +17,33 @@ ZONAS = {
 ids = ",".join(str(i) for i in sorted(set(ZONAS.values())))
 URL = "https://servizos.meteogalicia.gal/mgrss/observacion/ultimos10minEstacionsMeteo.action?idEst=" + ids
 
-with urlopen(URL, timeout=30) as respuesta:
-    datos = json.load(respuesta)
+PUBLICADO = "https://jonrodri34-prog.github.io/vixia-app/meteo.json"
+
+
+def descargar(url):
+    with urlopen(url, timeout=20) as respuesta:
+        return json.load(respuesta)
+
+
+# Si MeteoGalicia no responde, se intenta 3 veces. Si sigue fallando, se
+# conserva el ultimo meteo.json publicado: lleva su hora y la app avisa si es viejo.
+datos = None
+for intento in range(1, 4):
+    try:
+        datos = descargar(URL)
+        datos["listUltimos10min"][0]
+        break
+    except Exception as error:
+        datos = None
+        print("Intento", intento, "fallido:", type(error).__name__)
+        if intento < 3:
+            time.sleep(5)
+
+if datos is None:
+    with open("meteo.json", "w", encoding="utf-8") as f:
+        json.dump(descargar(PUBLICADO), f, ensure_ascii=False, indent=2)
+    print("Se conserva el ultimo tiempo publicado")
+    raise SystemExit
 
 estaciones = {}
 for estacion in datos["listUltimos10min"]:
