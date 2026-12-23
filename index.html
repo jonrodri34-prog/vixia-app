@@ -113,6 +113,14 @@
   .persona > span { overflow-wrap:anywhere; }
   .persona > button { flex:none; }
   #quien [hidden], #perfiles [hidden] { display:none; }
+  #frio p { margin:0 0 12px; }
+  #frio .datos { margin:0 0 14px; }
+  #frio .vieja { font-weight:400; margin-bottom:6px; }
+  #frio details { border-bottom:1px solid #dde5ec; }
+  #frio summary { padding:12px 0; }
+  #frio .nota { margin:14px 0 10px; }
+  #frio .hora { margin:0; }
+  .hora a { color:var(--teal); }
 
   #sArchivo { position:absolute; width:1px; height:1px; opacity:0; }
   .subir { display:flex; align-items:center; justify-content:center; min-height:48px; padding:14px; border-radius:12px; background:var(--teal); color:#fff; cursor:pointer; font:500 1.05rem Oswald, "Arial Narrow", system-ui, sans-serif; text-transform:uppercase; letter-spacing:.03em; }
@@ -286,6 +294,51 @@
     <p class="nota">Guarda solo datos de quien te haya dado permiso. Si borras los datos del navegador, se pierden los perfiles.</p>
   </section>
 
+  <section class="tarjeta" id="frio">
+    <h2>Tus límites con el frío</h2>
+    <p>Son recomendaciones para empezar, no una norma médica. El tiempo adecuado cambia de una persona a otra.</p>
+    <table class="datos">
+      <thead><tr><th scope="col">Agua</th><th scope="col">Tiempo de partida</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">15 °C o más</th><td>60 min</td></tr>
+        <tr><th scope="row">De 10 a 15 °C</th><td>30 min</td></tr>
+        <tr><th scope="row">De 5 a 10 °C</th><td>20 min</td></tr>
+        <tr><th scope="row">Menos de 5 °C</th><td>15 min</td></tr>
+      </tbody>
+    </table>
+    <p class="vieja"><b>Consulta antes a un especialista.</b> Habla con tu médico antes de nadar en agua fría, y sin falta si tienes un problema de corazón, tensión alta, asma o Raynaud, si estás embarazada o si tomas medicación. Enséñale también tus registros antes de alargar tus tiempos.</p>
+    <details>
+      <summary>Cuándo salir ya</summary>
+      <ul class="lista">
+        <li>Tu brazada se vuelve lenta o torpe, o tardas mucho más en hacer lo mismo.</li>
+        <li>Notas los músculos rígidos o las manos no te responden.</li>
+        <li>Tiemblas con fuerza, te cuesta hablar o estás confuso.</li>
+      </ul>
+      <p>No te fíes solo de si tienes frío: con la costumbre se nota menos, aunque el cuerpo se enfríe igual. Si hay confusión, habla torpe o mucho sueño, llama al 112.</p>
+    </details>
+    <details>
+      <summary>Al salir del agua</summary>
+      <ul class="lista">
+        <li>Sécate y abríguate enseguida, con una capa que corte el viento.</li>
+        <li>Sigues enfriándote durante unos 30 minutos. No conduzcas en ese rato.</li>
+        <li>Apunta cómo estás al salir, a los 15 y a los 45 minutos: temblor, manos y habla.</li>
+      </ul>
+    </details>
+    <details>
+      <summary>Cómo ajustar tu límite personal</summary>
+      <ul class="lista">
+        <li>Empieza por el tiempo de la tabla, o por menos si es tu primera temporada.</li>
+        <li>Si algún día acabas mal, baja el tiempo en la siguiente salida.</li>
+        <li>Para subirlo, reúne antes 5 sesiones a esa temperatura con la brazada firme hasta el final y sin temblor fuerte después. Sube 5 minutos como mucho.</li>
+        <li>Decídelo en tierra, nunca dentro del agua.</li>
+        <li>Si preparas una travesía larga en agua fría, hazlo con entrenador, control médico y kayak o apoyo en tierra.</li>
+      </ul>
+      <p>Los tiempos de la tabla y el paso de 5 minutos son márgenes prudentes de VIXÍA, no cifras de un estudio.</p>
+    </details>
+    <p class="nota">De momento la boya no alarga los tiempos de la tabla: tu límite personal solo puede acortarlos.</p>
+    <p class="hora">Fuentes: <a href="https://pure.port.ac.uk/ws/portalfiles/portal/58597102/Cold_water_therapies_minimising_risks.pdf" target="_blank" rel="noopener">Universidad de Portsmouth</a>, <a href="https://www.outdoorswimmingsociety.com/risks-cold-water/" target="_blank" rel="noopener">Outdoor Swimming Society</a>, <a href="https://rnli.org/safety/choose-your-activity/open-water-swimming" target="_blank" rel="noopener">RNLI</a> (en inglés).</p>
+  </section>
+
   <section class="tarjeta">
     <h2>Prepara tu sesión</h2>
     <div class="presets">
@@ -304,6 +357,7 @@
       <input type="range" id="rD" min="100" max="3000" step="50" value="400" aria-label="Distancia máxima en metros">
     </div>
     <p class="nota">La boya siempre aplica el menor entre tu tiempo personal y el máximo de la banda de temperatura del agua.</p>
+    <p class="hora"><a href="#frio">Cómo elegir tu tiempo máximo</a></p>
     <br>
     <button class="naranja" id="btnEnviar" disabled>Enviar a la boya</button>
   </section>
