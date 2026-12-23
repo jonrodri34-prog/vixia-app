@@ -21,7 +21,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.deployment.outputs.page_url || steps.reintento.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
       - name: Crear meteo.json
@@ -35,6 +35,16 @@ jobs:
       - uses: actions/upload-pages-artifact@v5
         with:
           path: .
+      - name: Esperar a que GitHub vea el paquete
+        run: sleep 10
       - name: Publicar
         id: deployment
+        uses: actions/deploy-pages@v5
+        continue-on-error: true
+      - name: Esperar antes de reintentar
+        if: steps.deployment.outcome == 'failure'
+        run: sleep 45
+      - name: Publicar (segundo intento)
+        id: reintento
+        if: steps.deployment.outcome == 'failure'
         uses: actions/deploy-pages@v5
