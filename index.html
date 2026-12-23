@@ -82,6 +82,19 @@
   .hora { margin:12px 0 0; font-size:.92rem; color:#4a5a66; }
   .vieja { background:#fff4e5; border-left:4px solid var(--naranja); padding:10px 12px; border-radius:8px; margin:12px 0 0; font-weight:600; }
 
+  .campo { display:block; margin:0 0 12px; font-weight:600; }
+  .campo small { font-weight:400; color:#4a5a66; }
+  .campo input { display:block; width:100%; min-height:48px; margin-top:4px; font:600 1.05rem Barlow, system-ui, sans-serif; color:var(--navy); background:#fff; border:2px solid var(--teal2); border-radius:12px; padding:8px 12px; }
+  .casilla { display:flex; align-items:center; gap:10px; min-height:44px; font-weight:600; }
+  .casilla input { width:24px; height:24px; accent-color:var(--teal); flex:none; }
+  .encontrado { margin:-6px 0 12px; font-size:.92rem; color:#4a5a66; }
+  .enlace { background:none; color:var(--teal); min-height:40px; width:auto; padding:6px 0; font:600 .95rem Barlow, system-ui, sans-serif; text-transform:none; letter-spacing:0; text-decoration:underline; }
+  .ficha { white-space:pre-wrap; overflow-wrap:anywhere; background:var(--hielo); border:2px solid var(--teal2); border-radius:12px; padding:12px 14px; margin:14px 0; }
+  .persona { display:flex; justify-content:space-between; align-items:center; gap:10px; border-top:1px solid #dde5ec; padding:4px 0; }
+  .persona > span { overflow-wrap:anywhere; }
+  .persona > button { flex:none; }
+  #quien [hidden], #perfiles [hidden] { display:none; }
+
   #sArchivo { position:absolute; width:1px; height:1px; opacity:0; }
   .subir { display:flex; align-items:center; justify-content:center; min-height:48px; padding:14px; border-radius:12px; background:var(--teal); color:#fff; cursor:pointer; font:500 1.05rem Oswald, "Arial Narrow", system-ui, sans-serif; text-transform:uppercase; letter-spacing:.03em; }
   #sArchivo:focus-visible + .subir { outline:3px solid var(--naranja); outline-offset:2px; }
@@ -182,6 +195,55 @@
       <div><b class="cifra" id="vD">–</b><span>D máx (m)</span></div>
       <div><b class="cifra" id="vS">–</b><span>Sesión</span></div>
     </div>
+  </section>
+
+  <section class="tarjeta" id="quien">
+    <h2>Quién va hoy</h2>
+    <form id="qForm" autocomplete="off">
+      <label class="campo">Nadador o nadadora<input id="qNado" list="qLista" maxlength="30" required></label>
+      <p class="encontrado" id="qNadoInfo" hidden></p>
+      <label class="casilla"><input type="checkbox" id="qHayKayak">Va alguien en kayak</label>
+      <div id="qKayakCaja" hidden>
+        <label class="campo">Kayakista<input id="qKayak" list="qLista" maxlength="30"></label>
+        <p class="encontrado" id="qKayakInfo" hidden></p>
+      </div>
+      <label class="casilla"><input type="checkbox" id="qHayTierra">Hay alguien de apoyo en tierra</label>
+      <div id="qTierraCaja" hidden>
+        <label class="campo">Apoyo en tierra<input id="qTierra" list="qLista" maxlength="30"></label>
+        <p class="encontrado" id="qTierraInfo" hidden></p>
+      </div>
+      <label class="campo" style="margin-top:8px">Hora de entrada al agua<input type="time" id="qHora" required></label>
+      <datalist id="qLista"></datalist>
+      <p class="vieja" id="qSolo" hidden>⚠ Nadie te acompaña ni vigila. Mejor no salir solo; si sales, manda la ficha a alguien antes de entrar.</p>
+      <br>
+      <button class="teal" type="submit">Crear ficha de salida</button>
+    </form>
+    <p class="hora" id="qEstado" role="status"></p>
+    <div id="qSalida" hidden>
+      <div class="ficha" id="qTexto"></div>
+      <button class="naranja" id="qCompartir">Compartir ficha</button>
+    </div>
+  </section>
+
+  <section class="tarjeta" id="perfiles">
+    <h2>Perfiles</h2>
+    <p style="margin:0 0 8px">Un perfil por persona, y sirve para nadar, ir en kayak o vigilar. <b>Se guardan solo en este dispositivo.</b></p>
+    <div id="pLista"></div>
+    <br>
+    <button class="navy" id="pNuevo">Crear perfil</button>
+    <form id="pForm" autocomplete="off" hidden>
+      <br>
+      <label class="campo">Nombre<input id="pNombre" maxlength="30" required></label>
+      <label class="campo">Teléfono <small>(opcional)</small><input id="pTel" type="tel" maxlength="20"></label>
+      <label class="campo">Avisar en caso de problema <small>(opcional: nombre y teléfono)</small><input id="pAviso" maxlength="60"></label>
+      <label class="campo">Cómo se te ve en el agua <small>(gorro, boya, color del kayak)</small><input id="pColor" maxlength="60"></label>
+      <label class="campo">Si nadas: tiempo máximo personal <small>(5 a 60 min)</small><input id="pT" type="number" inputmode="numeric" min="5" max="60" step="5"></label>
+      <label class="campo">Si nadas: distancia máxima <small>(100 a 3000 m)</small><input id="pD" type="number" inputmode="numeric" min="100" max="3000" step="50"></label>
+      <button class="teal" type="submit">Guardar perfil</button>
+      <button class="enlace" type="button" id="pCancelar">Cancelar</button>
+    </form>
+    <p class="hora" id="pEstado" role="status"></p>
+    <p class="nota">Guarda solo datos de quien te haya dado permiso. Si borras los datos del navegador, se pierden los perfiles.</p>
   </section>
 
   <section class="tarjeta">
@@ -572,6 +634,10 @@ const reloj = s => { s = Math.round(s); const h = Math.floor(s / 3600), m = Math
   return h ? h + ":" + String(m).padStart(2, "0") + ":" + r : m + ":" + r; };
 const coma = (x, n) => x.toFixed(n).replace(".", ",");
 
+// Nombres de la ficha de ese día ("Quién va hoy"), si la hay en este dispositivo
+function nombreDe(s) {
+  try { return (JSON.parse(localStorage.getItem("fichas")) || {})[s.inicio.toLocaleDateString("sv-SE")]?.[s.nado ? "nado" : "kayak"] || ""; } catch (e) { return ""; }
+}
 const COLOR = { nado: "#007f9e", kayak: "#d9540b", tinta: "#14212b", eje: "#c3ced8" };
 // Bandas de la boya: desde, hasta, color, tiempo máximo (min)
 const BANDAS = [[15, 60, "#e4f3f6", 60, "15 °C o más"], [10, 15, "#c3e1e8", 30, "10–15 °C"], [5, 10, "#93c3d0", 20, "5–10 °C"], [-10, 5, "#5f9db0", 15, "menos de 5 °C"]];
@@ -740,7 +806,7 @@ function pintar() {
   if (dos) {
     const misma = fecha(nado) === fecha(kayak);
     $("sTitulo").textContent = misma ? "Nado y kayak · " + fecha(nado) : "Nado y kayak: dos días distintos";
-    const cab = fila(["", "Nado", "Kayak"], "tres"); $("sCab").replaceChildren(cab);
+    const cab = fila(["", ...sesiones.map(s => (s.nado ? "Nado" : "Kayak") + (nombreDe(s) ? ": " + nombreDe(s) : ""))], "tres"); $("sCab").replaceChildren(cab);
     for (const td of cab.querySelectorAll("td")) { const th = document.createElement("th"); th.scope = "col"; th.textContent = td.textContent; td.replaceWith(th); }
     const n = f[0].valores, k = f[1].valores, filas = misma ? [] : [["Día", ...sesiones.map(s => s.inicio.toLocaleDateString("es-ES"))]];
     for (const c of ["Hora de inicio", "Tiempo total", "Distancia", "Ritmo medio", "En movimiento", "Ritmo en movimiento"]) filas.push([c, n[c] || "s/d", k[c] || "s/d"]);
@@ -750,7 +816,7 @@ function pintar() {
     if (cruce) $("sJuntos").replaceChildren(fila(["Habitual (mediana)", coma(cruce.mediana, 0) + " m"]),
       fila(["Máxima", coma(cruce.max[1], 0) + " m (min " + Math.round(cruce.max[0]) + ")"]), fila(["Tiempo a más de 50 m", reloj(cruce.lejos)]));
   } else if (base) {
-    $("sTitulo").textContent = (nado ? "Nado" : "Kayak") + " · " + fecha(base) + ", " + f[0].valores["Hora de inicio"];
+    $("sTitulo").textContent = (nado ? "Nado" : "Kayak") + (nombreDe(base) ? " de " + nombreDe(base) : "") + " · " + fecha(base) + ", " + f[0].valores["Hora de inicio"];
     $("sTotal").textContent = reloj(base.total); $("sDist").textContent = coma(base.dist / 1000, 2);
     $("sMedio").textContent = f[0].marcha(base.dist / base.total); $("sMedioTxt").textContent = f[0].ritmo ? "Ritmo medio /100 m" : "Media (km/h)";
     $("sDatos").replaceChildren(...Object.entries(f[0].valores).filter(([k]) => !["Hora de inicio", "Tiempo total", "Distancia", "Ritmo medio", "Media"].includes(k)).map(x => fila(x)));
@@ -810,6 +876,126 @@ $("sArchivo").onchange = async e => {
   $("sBoton").textContent = !hay.length ? "Elegir archivos" : nado && kayak ? "Cambiar un archivo" : "Añadir otro archivo";
   $("sEstado").textContent = (fallos.length ? "⚠ " + fallos.join(" ") + " " : "") + (hay.length ? "Abierto: " + hay.join(", ") + "." : "");
 };
+}
+</script>
+<script>
+// Perfiles y ficha de salida. Todo queda en este dispositivo (localStorage); solo sale lo que el usuario comparte.
+{
+const $ = id => document.getElementById(id);
+const leer = clave => { try { return JSON.parse(localStorage.getItem(clave)); } catch (e) { return null; } };
+const guardar = (clave, v) => { try { localStorage.setItem(clave, JSON.stringify(v)); return true; } catch (e) { return false; } };
+const igual = x => x.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");   // "José" = "jose"
+const guardados = leer("perfiles");
+let perfiles = Array.isArray(guardados) ? guardados.filter(p => p && typeof p.nombre === "string") : [], editando = null, creada = false;
+const buscar = nombre => perfiles.find(p => igual(p.nombre) === igual(nombre));
+const PAPELES = [["qNado", null], ["qKayak", "qHayKayak"], ["qTierra", "qHayTierra"]];
+
+function pintarPerfiles() {
+  perfiles.sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
+  $("qLista").replaceChildren(...perfiles.map(p => new Option("", p.nombre)));
+  $("pLista").replaceChildren(...perfiles.map(p => {
+    const d = document.createElement("div"), n = document.createElement("span"), b = document.createElement("span");
+    d.className = "persona"; n.textContent = p.nombre; n.style.fontWeight = "600"; b.style.whiteSpace = "nowrap";
+    const boton = (texto, accion) => { const x = document.createElement("button"); x.className = "enlace"; x.type = "button"; x.textContent = texto; x.setAttribute("aria-label", texto + " el perfil de " + p.nombre); x.onclick = accion; return x; };
+    b.append(boton("Editar", () => abrir(p)), "\u00a0\u00a0\u00a0", boton("Borrar", () => {
+      if (!confirm("¿Borrar el perfil de " + p.nombre + "?")) return;
+      perfiles = perfiles.filter(q => q !== p); guardar("perfiles", perfiles); if (editando === p) cerrar(); pintarPerfiles(); $("pEstado").textContent = "Perfil borrado.";
+    }));
+    d.append(n, b); return d;
+  }));
+  PAPELES.forEach(([id]) => pintarInfo(id));
+}
+
+function abrir(p, nombre = "") {
+  editando = p; $("pForm").hidden = false; $("pNuevo").hidden = true; $("pEstado").textContent = "";
+  $("pNombre").value = p ? p.nombre : nombre; $("pTel").value = p?.tel || ""; $("pAviso").value = p?.aviso || "";
+  $("pColor").value = p?.color || ""; $("pT").value = p?.t || ""; $("pD").value = p?.d || "";
+  $("pNombre").focus();
+}
+function cerrar() { editando = null; $("pForm").hidden = true; $("pNuevo").hidden = false; }
+
+$("pNuevo").onclick = () => abrir(null);
+$("pCancelar").onclick = cerrar;
+$("pForm").onsubmit = e => {
+  e.preventDefault();
+  const p = { nombre: $("pNombre").value.trim(), tel: $("pTel").value.trim(), aviso: $("pAviso").value.trim(), color: $("pColor").value.trim(), t: +$("pT").value || null, d: +$("pD").value || null };
+  if (!p.nombre) return;
+  const otro = buscar(p.nombre);
+  if (otro && otro !== editando) { $("pEstado").textContent = "⚠ Ya hay un perfil con ese nombre. Usa otro, por ejemplo con la inicial del apellido."; return; }
+  perfiles = [...perfiles.filter(q => q !== editando), p];
+  const ok = guardar("perfiles", perfiles);
+  cerrar(); pintarPerfiles();
+  if (igual($("qNado").value) === igual(p.nombre)) limites(p);
+  $("pEstado").textContent = ok ? "Guardado: " + p.nombre + "." : "⚠ Este navegador no deja guardar: el perfil se perderá al cerrar.";
+};
+
+// Debajo de cada nombre: si tiene perfil, sus datos; si no, la opción de crearlo
+function pintarInfo(id) {
+  const nombre = $(id).value, info = $(id + "Info"), p = buscar(nombre);
+  info.hidden = !nombre.trim();
+  if (info.hidden) return;
+  if (p) {
+    const datos = [p.color, p.tel, id === "qNado" && p.t ? "máx. " + p.t + " min" : "", id === "qNado" && p.d ? "máx. " + p.d + " m" : ""].filter(Boolean);
+    info.textContent = "✓ Perfil de " + p.nombre + (datos.length ? ": " + datos.join(" · ") : "");
+  } else {
+    const b = document.createElement("button"); b.type = "button"; b.className = "enlace"; b.textContent = "Crear perfil";
+    b.onclick = () => abrir(null, nombre.trim());
+    info.replaceChildren("Sin perfil: solo saldrá el nombre. ", b);
+  }
+}
+function limites(p) {                                // pasa sus límites a los deslizadores de "Prepara tu sesión"
+  for (const [id, v] of [["rT", p.t], ["rD", p.d]]) if (v) { $(id).value = v; $(id).dispatchEvent(new Event("input", { bubbles: true })); }
+}
+
+function ficha() {
+  const quien = id => { const n = $(id).value.trim(), p = buscar(n); return { nombre: p ? p.nombre : n, p: p || {} }; };
+  const nado = quien("qNado"), kayak = $("qHayKayak").checked ? quien("qKayak") : null, tierra = $("qHayTierra").checked ? quien("qTierra") : null;
+  const [h, m] = $("qHora").value.split(":").map(Number), T = +$("rT").value, fin = (h * 60 + m + T) % 1440;
+  const hhmm = x => String(Math.floor(x / 60)).padStart(2, "0") + ":" + String(x % 60).padStart(2, "0");
+  const linea = (papel, q, ...extra) => papel + ": " + q.nombre + extra.filter(Boolean).map(x => " · " + x).join("");
+  const texto = ["VIXÍA · Salida a nadar", "Zona: " + ($("zona").disabled ? "sin indicar" : $("zona").value),
+    linea("Nada", nado, nado.p.color, nado.p.tel), kayak ? linea("Kayak", kayak, kayak.p.color, kayak.p.tel) : "Kayak: no", tierra ? linea("En tierra", tierra, tierra.p.tel) : "En tierra: nadie",
+    "", "Entrada: " + $("qHora").value + " · máximo " + T + " min y " + $("rD").value + " m", "Fuera del agua como tarde: " + hhmm(fin),
+    ...(nado.p.aviso ? ["Avisar a: " + nado.p.aviso] : []), "", "Si a esa hora no hay noticias y no contesta, llama al 112."].join("\n");
+  return { texto, nado: nado.nombre, kayak: kayak?.nombre || "", tierra: tierra?.nombre || "" };
+}
+
+function repasar() {                                 // la ficha ya creada sigue los cambios de tiempo, distancia o zona
+  $("qSolo").hidden = $("qHayKayak").checked || $("qHayTierra").checked || !$("qNado").value.trim();
+  if (creada && $("qForm").checkValidity()) $("qTexto").textContent = ficha().texto;
+}
+
+for (const [id, casilla] of PAPELES) {
+  $(id).oninput = () => { pintarInfo(id); if (id === "qNado") { const p = buscar($(id).value); if (p) limites(p); } };
+  if (casilla) $(casilla).onchange = () => { $(id + "Caja").hidden = !$(casilla).checked; $(id).required = $(casilla).checked; if ($(casilla).checked) $(id).focus(); };
+}
+$("qForm").addEventListener("input", () => { creada = false; $("qSalida").hidden = true; $("qEstado").textContent = ""; });
+document.addEventListener("input", repasar);
+document.addEventListener("change", repasar);
+document.querySelector(".presets").addEventListener("click", repasar);
+
+$("qForm").onsubmit = e => {
+  e.preventDefault();
+  const f = ficha(), nombres = [f.nado, f.kayak, f.tierra].filter(Boolean).map(igual);
+  if (!f.nado || ($("qHayKayak").checked && !f.kayak) || ($("qHayTierra").checked && !f.tierra)) { $("qEstado").textContent = "⚠ Falta algún nombre."; return; }
+  if (new Set(nombres).size < nombres.length) { $("qEstado").textContent = "⚠ La misma persona no puede tener dos papeles a la vez."; return; }
+  const fichas = leer("fichas") || {};
+  fichas[new Date().toLocaleDateString("sv-SE")] = { nado: f.nado, kayak: f.kayak, tierra: f.tierra };
+  guardar("fichas", Object.fromEntries(Object.entries(fichas).sort().slice(-200)));
+  creada = true; $("qTexto").textContent = f.texto; $("qSalida").hidden = false;
+  $("qEstado").textContent = "Ficha creada. Todavía no se ha enviado a nadie.";
+};
+$("qCompartir").onclick = async () => {
+  const texto = $("qTexto").textContent;
+  try {
+    if (navigator.share) { await navigator.share({ text: texto }); $("qEstado").textContent = "Comprueba en la otra app que se ha enviado."; }
+    else { await navigator.clipboard.writeText(texto); $("qEstado").textContent = "Ficha copiada: pégala en un mensaje."; }
+  } catch (err) {
+    $("qEstado").textContent = err.name === "AbortError" ? "No se ha compartido." : "⚠ No se ha podido compartir. Mantén pulsado el texto para copiarlo.";
+  }
+};
+$("qHora").value = new Date().toTimeString().slice(0, 5);
+pintarPerfiles();
 }
 </script>
 </body>
