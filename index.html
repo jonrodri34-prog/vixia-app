@@ -169,6 +169,20 @@
   .anim-pest button { width:auto; min-height:36px; padding:6px 14px; font-size:.9rem; border-radius:999px; color:#cfe6ea; background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.25); }
   .anim-pest button.activa { background:var(--naranja); border-color:var(--naranja); color:#fff; }
   .anim-nota { margin:0; padding:0 16px 14px; font-size:.85rem; opacity:.75; text-align:center; }
+  /* columna derecha «Si algo va mal» */
+  .llamar { display:flex; align-items:center; gap:12px; text-decoration:none; border-radius:12px; padding:10px 12px; margin-top:10px; color:#fff; }
+  .llamar b { display:block; font:700 1.5rem/1 Oswald, system-ui, sans-serif; letter-spacing:.02em; }
+  .llamar small { display:block; font-size:.85rem; opacity:.9; }
+  .llamar svg { flex:none; width:28px; height:28px; }
+  .llamar.l112 { background:#d62828; } .llamar.lsm { background:var(--navy); }
+  .ayuda-nota { font-size:.9rem; color:#4a5a66; margin:10px 0 0; }
+  .enlaces-avisos { display:flex; flex-direction:column; gap:8px; margin-top:10px; }
+  .enlaces-avisos a { display:block; padding:10px 12px; border-radius:10px; background:var(--hielo); color:var(--navy); font-weight:600; text-decoration:none; border:1px solid #d5e1ea; }
+  .enlaces-avisos a::after { content:" ↗"; color:var(--teal); }
+  @media (min-width:1120px) {
+    .lateral-der { position:absolute; top:16px; bottom:16px; left:calc(100% + 4px); width:250px; }
+    @media (min-height:960px) { .lateral-der .pegada { position:sticky; top:16px; } }
+  }
 </style>
 </head>
 <body>
@@ -234,6 +248,38 @@
     <p class="nota">Es el tiempo de una estación cercana, no el de tu playa, y no incluye olas. La del agua es una previsión en grados enteros: para tus límites manda la sonda. Mira siempre el mar antes de entrar.</p>
   </section>
 
+  <aside class="lateral-der" id="ayuda" aria-label="Si algo va mal">
+   <div class="pegada">
+    <section class="tarjeta">
+      <h2>En una emergencia</h2>
+      <a class="llamar l112" href="tel:112"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z" fill="currentColor"/></svg><span><b>112</b><small>Emergencias</small></span></a>
+      <a class="llamar lsm" href="tel:900202202"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z" fill="currentColor"/></svg><span><b>900 202 202</b><small>Salvamento Marítimo</small></span></a>
+      <p class="ayuda-nota">Si vais en barco o kayak con emisora: <b>canal 16 de VHF</b>.</p>
+      <p class="ayuda-nota"><b>Di:</b> dónde estás (zona o punto de referencia), cuántas personas sois y qué pasa.</p>
+      <p class="ayuda-nota"><b>Si ves a alguien en apuros,</b> no te tires a por él: lánzale algo que flote y llama al 112.</p>
+    </section>
+    <section class="tarjeta">
+      <h2>Señales de alarma por frío</h2>
+      <ul class="lista">
+        <li>Temblor fuerte que no para.</li>
+        <li>Manos torpes: no puedes juntar el pulgar con el meñique.</li>
+        <li>Habla lenta, confusión o mucho sueño.</li>
+        <li>Si vigilas desde tierra o kayak: brazada más lenta, paradas o se desvía sin motivo.</li>
+      </ul>
+      <p class="ayuda-nota"><b>Si con mucho frío deja de temblar, es grave:</b> fuera del agua, abrígale y llama al 112.</p>
+      <p class="ayuda-nota">Al salir te sigues enfriando un rato: mira «Tus límites con el frío». Orientativo; que lo supervise un especialista.</p>
+    </section>
+    <section class="tarjeta">
+      <h2>Avisos del mar</h2>
+      <p class="ayuda-nota" style="margin-top:0">Antes de salir, mira si hay aviso por fenómenos costeros (viento u oleaje). <b>Con aviso amarillo o superior, no entres.</b></p>
+      <div class="enlaces-avisos">
+        <a href="https://www.aemet.es/es/eltiempo/prediccion/avisos?w=hoy&amp;p=7136" target="_blank" rel="noopener">Avisos AEMET · Pontevedra</a>
+        <a href="https://www.meteogalicia.gal/" target="_blank" rel="noopener">MeteoGalicia</a>
+        <a href="https://www.axega112.gal/" target="_blank" rel="noopener">Emerxencias 112 Galicia</a>
+      </div>
+    </section>
+   </div>
+  </aside>
   <section class="tarjeta" id="kayak">
     <h2>Kayak acompañante</h2>
     <span class="etiqueta">En desarrollo</span>
