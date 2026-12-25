@@ -196,6 +196,22 @@
   .ej-tabla { width:100%; border-collapse:collapse; font-size:.82rem; }
   .ej-tabla td, .ej-tabla th { text-align:left; padding:5px 6px; border-bottom:1px solid #e3ebf1; vertical-align:top; }
   @media (max-width:640px) { .ej-roles { grid-template-columns:1fr; } .ej-cifras { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+  /* Previsión para nadar (prevision.json) */
+  .prev { margin-top:14px; border-top:1px solid #e3ebf1; padding-top:12px; }
+  .prev h3 { margin:0 0 8px; font:700 1rem Oswald, system-ui, sans-serif; text-transform:uppercase; color:var(--navy); letter-spacing:.02em; }
+  .prev-sel { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px; }
+  .prev-sel button { width:auto; min-height:34px; padding:4px 12px; font-size:.85rem; border-radius:999px; background:#fff; color:var(--navy); border:1px solid #c8d6e0; }
+  .prev-sel button[aria-pressed=true] { background:var(--teal); border-color:var(--teal); color:#fff; }
+  .prev-sel .sep { width:100%; height:0; }
+  .prev-ver { display:flex; gap:10px; align-items:flex-start; border-radius:12px; padding:10px 12px; font-size:.95rem; margin-bottom:8px; }
+  .prev-ver b { font-family:Oswald, system-ui, sans-serif; text-transform:uppercase; letter-spacing:.02em; }
+  .prev-ver.verde { background:#e7f8ee; border-left:5px solid #2fa866; }
+  .prev-ver.ambar { background:#fff4e5; border-left:5px solid var(--naranja); }
+  .prev-ver.rojo { background:#fde8e8; border-left:5px solid #d62828; }
+  .prev-l { margin:4px 0; font-size:.93rem; line-height:1.4; }
+  .prev svg { width:100%; height:auto; display:block; margin-top:6px; }
+  .prev .windy { margin-top:10px; background:transparent; color:var(--teal); border:2px solid var(--teal); }
+  .prev iframe { width:100%; height:340px; border:0; border-radius:12px; margin-top:8px; }
   /* columna derecha «Si algo va mal» */
   .llamar { display:flex; align-items:center; gap:12px; text-decoration:none; border-radius:12px; padding:10px 12px; margin-top:10px; color:#fff; }
   .llamar b { display:block; font:700 1.5rem/1 Oswald, system-ui, sans-serif; letter-spacing:.02em; }
@@ -275,6 +291,18 @@
     </div>
     <p class="hora" id="mHora" aria-live="polite"></p>
     <p class="vieja" id="mVieja" hidden></p>
+    <div class="prev" id="prevision">
+      <h3>Previsión para nadar</h3>
+      <div class="prev-sel" id="pDias"></div>
+      <div class="prev-sel" id="pFranjas"><button type="button" data-f="m" aria-pressed="true">De 8 a 14 h</button><button type="button" data-f="t" aria-pressed="false">De 14 a 20 h</button></div>
+      <div class="prev-ver" id="pVer" hidden></div>
+      <p class="prev-l" id="pL1">Cargando la previsión…</p>
+      <p class="prev-l" id="pL2"></p>
+      <svg id="pGraf" viewBox="0 0 600 270" role="img" aria-label="Marea y viento del día elegido" hidden></svg>
+      <p class="nota" id="pNota">Previsión de MeteoGalicia (MeteoSIX) para un punto del mar frente a la zona. La corriente se estima por la marea: en la ría suele ser más fuerte a media marea y casi nula en el repunte. Orientativo: mira siempre el mar antes de entrar.</p>
+      <button class="windy" id="btnWindy" type="button" data-goatcounter-click="clic-windy">🌬 Ver mapa de viento (Windy)</button>
+      <div id="windyMarco"></div>
+    </div>
     <p class="nota">Es el tiempo de una estación cercana, no el de tu playa, y no incluye olas. La del agua es una previsión en grados enteros: para tus límites manda la sonda. Mira siempre el mar antes de entrar.</p>
   </section>
 
@@ -672,7 +700,7 @@ async function cargar() {
   }
 }
 
-$("zona").onchange = () => { try { localStorage.setItem("zona", $("zona").value); } catch (e) {} pintar(); pintarAgua(); };
+$("zona").onchange = () => { try { localStorage.setItem("zona", $("zona").value); } catch (e) {} pintar(); pintarAgua(); if (window.vixiaPrevision) window.vixiaPrevision(); };
 setInterval(cargar, 5 * 60000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) cargar(); });
 cargar();
@@ -1194,6 +1222,145 @@ pintarPerfiles();
 }
 </script>
 
+<script>
+// «Previsión para nadar»: lee prevision.json (lo genera prevision.py una vez al día con MeteoSIX)
+{
+const $ = id => document.getElementById(id);
+const RUMBOS = ["N", "NE", "E", "SE", "S", "SO", "O", "NO"];
+const PUNTOS = { "O Vao (Vigo)": [42.199, -8.800], "Moaña": [42.270, -8.735], "Nerga (Cangas)": [42.252, -8.835],
+  "Ancoradouro (Bueu)": [42.336, -8.827], "Ría de Aldán": [42.290, -8.823], "Ribeira": [42.550, -8.980],
+  "Praia América": [42.130, -8.825], "O Grove": [42.500, -8.860], "Illas Cíes": [42.225, -8.895] };
+const FRANJAS = { m: [8, 14, "por la mañana"], t: [14, 20, "por la tarde"] };
+const TORMENTA = ["STORMS", "STORM_THEN_CLOUDY", "RAIN_HAIL"], NIEBLA = ["FOG", "FOG_BANK", "MIST"];
+const LLUVIA = ["RAIN", "SHOWERS", "OVERCAST_AND_SHOWERS", "DRIZZLE", "WEAK_RAIN", "WEAK_SHOWERS"];
+let datos = null, dia = null, franja = "m";
+
+// fecha y hora en Galicia, se mire desde donde se mire
+const fmt = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Madrid", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+const local = t => { const [f, h] = fmt.format(new Date(t)).split(" "); const [hh, mm] = h.split(":").map(Number); return { f, h: hh + mm / 60, txt: h }; };
+const kmh = v => (datos.unidades && /m\/?s/i.test(datos.unidades.viento || "") && !/km/i.test(datos.unidades.viento || "")) ? v * 3.6 : v;
+const rumbo = g => RUMBOS[Math.round(g / 45) % 8];
+const num = (v, d) => v.toFixed(d).replace(".", ",");
+
+function diasDisponibles(z) { return [...new Set(z.horas.map(h => local(h.h).f))].filter(f => f >= local(Date.now()).f).slice(0, 3); }
+
+function pintarSelectores(z) {
+  const ds = diasDisponibles(z);
+  if (!ds.includes(dia)) dia = ds[0];
+  const hoy = local(Date.now()).f;
+  $("pDias").replaceChildren(...ds.map((f, k) => {
+    const b = document.createElement("button"); b.type = "button";
+    const fecha = new Date(f + "T12:00:00");
+    b.textContent = f === hoy ? "Hoy" : f === local(Date.now() + 864e5).f ? "Mañana" : fecha.toLocaleDateString("es-ES", { weekday: "long", day: "numeric" });
+    b.setAttribute("aria-pressed", f === dia);
+    b.onclick = () => { dia = f; pintarPrev(); };
+    return b;
+  }));
+  [...$("pFranjas").children].forEach(b => b.setAttribute("aria-pressed", b.dataset.f === franja));
+}
+
+function lectura(z) {
+  const [h0, h1, nombreFranja] = FRANJAS[franja];
+  const enFranja = x => { const l = local(x.h); return l.f === dia && l.h >= h0 && l.h < h1; };
+  const horas = z.horas.filter(enFranja);
+  if (!horas.length) return null;
+  // mareas: las de la franja; si no hay, la anterior y la siguiente
+  const mareas = z.mareas.map(m => ({ ...m, l: local(m.h) }));
+  const dentro = mareas.filter(m => m.l.f === dia && m.l.h >= h0 && m.l.h < h1);
+  const inicio = mareas.filter(m => m.l.f < dia || (m.l.f === dia && m.l.h < h0)).pop();
+  const despues = mareas.find(m => m.l.f > dia || (m.l.f === dia && m.l.h >= h1));
+  const nombreM = m => (m.tipo === "pleamar" ? "pleamar" : "bajamar") + " " + m.l.txt + (m.altura != null ? " (" + num(m.altura, 1) + " m)" : "");
+  let l1;
+  if (!mareas.length) l1 = "🌊 Sin datos de marea para esta zona.";
+  else if (dentro.length) l1 = "🌊 " + dentro.map(nombreM).join(" · ") + ". Repunte, con poca corriente, hacia " + dentro.map(m => m.l.txt).join(" y ") + "; más corriente unas 3 h después.";
+  else if (inicio) l1 = "🌊 Marea " + (inicio.tipo === "pleamar" ? "bajando" : "subiendo") + " todo el tramo (" + nombreM(inicio) + (despues ? ", " + nombreM(despues) : "") + "): espera corriente.";
+  else l1 = "🌊 " + (despues ? nombreM(despues) : "Sin mareas en este tramo") + ".";
+  // viento, olas, cielo
+  const vs = horas.filter(h => h.viento != null).map(h => ({ v: kmh(h.viento), d: h.dir }));
+  const vmax = vs.length ? Math.max(...vs.map(x => x.v)) : null, vmin = vs.length ? Math.min(...vs.map(x => x.v)) : null;
+  const dirs = vs.filter(x => x.d != null).map(x => rumbo(x.d));
+  const dirMas = dirs.sort((a, b) => dirs.filter(d => d === b).length - dirs.filter(d => d === a).length)[0];
+  const fuerza = vmax == null ? "" : vmax < 12 ? "flojo" : vmax < 20 ? "suave" : vmax < 29 ? "moderado" : "fuerte";
+  const olas = horas.filter(h => h.ola != null).map(h => h.ola), omax = olas.length ? Math.max(...olas) : null;
+  const cielos = horas.map(h => h.cielo).filter(Boolean);
+  const lluvia = horas.reduce((a, h) => a + (h.lluvia || 0), 0);
+  const hayTormenta = cielos.some(c => TORMENTA.includes(c)), hayNiebla = cielos.some(c => NIEBLA.includes(c));
+  const hayLluvia = cielos.some(c => LLUVIA.includes(c)) || lluvia >= 1;
+  const partes = [];
+  partes.push(vmax == null ? "💨 Sin datos de viento" : "💨 Viento" + (dirMas ? " del " + dirMas : "") + " " + Math.round(vmin) + "–" + Math.round(vmax) + " km/h (" + fuerza + ")");
+  if (omax != null) partes.push("ola " + num(omax, 1) + " m");
+  partes.push(hayTormenta ? "⛈ tormenta" : hayNiebla ? "🌫 niebla" : hayLluvia ? "🌧 lluvia" + (lluvia >= 0.5 ? " (" + num(lluvia, 1) + " mm)" : "") : "sin niebla ni lluvia");
+  // veredicto: criterio propio y orientativo
+  let nivel = "verde", txt = "Buenas condiciones previstas " + nombreFranja + ".";
+  if (vmax != null && vmax >= 20 || omax != null && omax >= 0.8 || hayNiebla || hayLluvia) { nivel = "ambar"; txt = "Precaución " + nombreFranja + ": " + [vmax >= 20 && "viento", omax >= 0.8 && "mar", hayNiebla && "niebla (no te verán los barcos)", hayLluvia && "lluvia"].filter(Boolean).join(", ") + ". Nada acompañado y cerca de la orilla."; }
+  if (hayTormenta || vmax != null && vmax >= 29 || omax != null && omax >= 1.5) { nivel = "rojo"; txt = "No recomendable " + nombreFranja + ": " + [hayTormenta && "tormenta", vmax >= 29 && "viento fuerte", omax >= 1.5 && "mar alta"].filter(Boolean).join(", ") + "."; }
+  return { l1, l2: partes.join(" · ") + ".", nivel, txt };
+}
+
+function grafica(z) {
+  const W = 600, H = 270, L = 48, R = 14, A = 62, B = 52, x0 = 6, x1 = 22;
+  const X = h => L + (W - L - R) * (h - x0) / (x1 - x0);
+  const curva = (z.curva_marea || []).map(([t, a]) => ({ l: local(t), a })).filter(p => p.l.f === dia && p.l.h >= x0 && p.l.h <= x1);
+  const amax = Math.max(4.5, ...curva.map(p => p.a)), Y = a => A + (H - A - B) * (1 - a / amax);
+  const [h0, h1] = FRANJAS[franja];
+  let s = '<rect x="' + X(h0) + '" y="' + (A - 40) + '" width="' + (X(h1) - X(h0)) + '" height="' + (H - B - A + 40) + '" rx="8" fill="#1e6b7a" opacity=".07"/>';
+  for (let h = x0; h <= x1; h += 2) s += '<line x1="' + X(h) + '" x2="' + X(h) + '" y1="' + A + '" y2="' + (H - B) + '" stroke="#e3ebf1"/><text x="' + X(h) + '" y="' + (H - B + 24) + '" font-size="20" text-anchor="middle" fill="#7a8a96">' + h + ' h</text>';
+  if (curva.length > 1) {
+    const pts = curva.map(p => X(p.l.h) + "," + Y(p.a)).join(" ");
+    s += '<polygon points="' + X(curva[0].l.h) + ',' + (H - B) + ' ' + pts + ' ' + X(curva[curva.length - 1].l.h) + ',' + (H - B) + '" fill="#2f8f9d" opacity=".25"/>';
+    s += '<polyline points="' + pts + '" fill="none" stroke="#1e6b7a" stroke-width="3"/>';
+    s += '<text x="' + (L - 6) + '" y="' + (Y(amax) + 4) + '" font-size="18" text-anchor="end" fill="#1e6b7a">' + num(amax, 1) + ' m</text><text x="' + (L - 6) + '" y="' + (H - B) + '" font-size="18" text-anchor="end" fill="#1e6b7a">0</text>';
+  }
+  z.mareas.map(m => ({ ...m, l: local(m.h) })).filter(m => m.l.f === dia && m.l.h >= x0 && m.l.h <= x1).forEach(m => {
+    const y = m.altura != null ? Y(m.altura) : (m.tipo === "pleamar" ? A : H - B);
+    s += '<circle cx="' + X(m.l.h) + '" cy="' + y + '" r="5" fill="#0f2540"/><text x="' + X(m.l.h) + '" y="' + (m.tipo === "pleamar" ? y + 26 : y - 12) + '" font-size="20" font-weight="700" text-anchor="middle" fill="#0f2540">' + (m.tipo === "pleamar" ? "▲ " : "▼ ") + m.l.txt + '</text>';
+  });
+  // viento cada 2 h arriba: flecha hacia donde sopla y km/h
+  z.horas.map(h => ({ ...h, l: local(h.h) })).filter(h => h.l.f === dia && h.l.h >= x0 && h.l.h <= x1 && h.l.h % 2 === 0 && h.viento != null).forEach(h => {
+    const v = Math.round(kmh(h.viento)), c = v >= 29 ? "#d62828" : v >= 20 ? "#ff7a1a" : "#0f2540";
+    s += '<g transform="translate(' + X(h.l.h) + ',16) scale(1.4) rotate(' + ((h.dir || 0) + 180) + ')"><path d="M0,-8 L5,5 L0,2 L-5,5 Z" fill="' + c + '"/></g><text x="' + X(h.l.h) + '" y="52" font-size="20" text-anchor="middle" fill="' + c + '">' + v + '</text>';
+  });
+  s += '<text x="' + (W - R) + '" y="' + (H - 2) + '" font-size="16" text-anchor="end" fill="#7a8a96">Marea (m) · viento en km/h y hacia dónde sopla</text>';
+  $("pGraf").innerHTML = s; $("pGraf").hidden = false;
+}
+
+function pintarPrev() {
+  const z = datos && (datos.zonas || []).find(x => x.zona === $("zona").value);
+  $("windyMarco").replaceChildren();
+  if (!z || !z.horas.length) {
+    $("pDias").replaceChildren(); $("pVer").hidden = true; $("pGraf").hidden = true; $("pL2").textContent = "";
+    $("pL1").textContent = datos ? "Todavía no hay previsión para esta zona." : "Previsión no disponible por ahora.";
+    return;
+  }
+  pintarSelectores(z);
+  const r = lectura(z);
+  if (!r) { $("pVer").hidden = true; $("pL1").textContent = "No hay previsión para este tramo."; $("pL2").textContent = ""; $("pGraf").hidden = true; return; }
+  $("pVer").className = "prev-ver " + r.nivel; $("pVer").hidden = false;
+  $("pVer").innerHTML = "<span>" + (r.nivel === "verde" ? "🟢" : r.nivel === "ambar" ? "🟠" : "🔴") + "</span><span><b>" + (r.nivel === "verde" ? "Buen día" : r.nivel === "ambar" ? "Precaución" : "No recomendable") + "</b><br>" + r.txt + "</span>";
+  $("pL1").textContent = r.l1; $("pL2").textContent = r.l2;
+  grafica(z);
+}
+
+[...$("pFranjas").children].forEach(b => b.onclick = () => { franja = b.dataset.f; pintarPrev(); });
+$("btnWindy").onclick = () => {
+  const p = PUNTOS[$("zona").value]; if (!p) return;
+  const f = document.createElement("iframe");
+  f.title = "Mapa de viento de Windy"; f.loading = "lazy";
+  f.src = "https://embed.windy.com/embed.html?type=map&location=coordinates&metricRain=mm&metricTemp=%C2%B0C&metricWind=km%2Fh&zoom=11&overlay=wind&product=ecmwf&level=surface&lat=" + p[0] + "&lon=" + p[1] + "&detailLat=" + p[0] + "&detailLon=" + p[1] + "&marker=true";
+  $("windyMarco").replaceChildren(f);
+};
+if (new Date().getHours() >= 14) franja = "t";
+window.vixiaPrevision = pintarPrev;
+async function cargarPrev() {
+  try { const r = await fetch("prevision.json?t=" + Date.now(), { cache: "no-store" }); if (r.ok) datos = await r.json(); } catch (e) {}
+  // el selector de zona lo rellena la tarjeta del tiempo: esperamos a que tenga opciones
+  const esperar = () => $("zona").disabled ? setTimeout(esperar, 300) : pintarPrev();
+  esperar();
+}
+cargarPrev();
+setInterval(cargarPrev, 60 * 60000);
+}
+</script>
 <dialog class="anim-dlg" id="dlgAnim" aria-labelledby="dlgAnimTit">
   <div class="anim-cab"><h2 id="dlgAnimTit">Así funciona VIXÍA</h2><button class="cerrar" id="dlgAnimCerrar" type="button" aria-label="Cerrar">×</button></div>
   <div class="anim-marco" id="animMarco"></div>
