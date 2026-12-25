@@ -231,6 +231,15 @@
   .kAyuda ol { margin:6px 0 0; padding-left:20px; } .kAyuda li { margin-bottom:4px; }
   #kTerminar, #kCompartir { margin-top:12px; }
   .kOtra { color:var(--teal); border-color:var(--teal); }
+  .kSel { display:block; width:100%; min-height:48px; margin-top:4px; font:600 1.05rem Barlow, system-ui, sans-serif; color:var(--navy); background:#fff; border:2px solid var(--teal2); border-radius:10px; padding:0 10px; }
+  .kFila { display:grid; grid-template-columns:auto 1fr 1.3fr; gap:6px; align-items:center; margin-bottom:6px; }
+  .kFila b { font-family:Oswald, system-ui, sans-serif; color:var(--navy); min-width:28px; }
+  .kFila select { min-height:44px; font:600 .95rem Barlow, system-ui, sans-serif; color:var(--navy); background:#fff; border:2px solid #c8d6e0; border-radius:10px; padding:0 6px; width:100%; }
+  .kCab small { font-size:.75rem; color:#4a5a66; line-height:1.2; }
+  .kAvit.prepara { background:#e8ff1a; color:#0f2540; }
+  .kTipos { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+  .kTipos button { width:auto; min-height:36px; padding:4px 10px; font-size:.82rem; text-transform:none; letter-spacing:0; background:#fff; color:var(--navy); border:1px solid #c8d6e0; border-radius:999px; }
+  .kTipos button[aria-pressed=true] { background:var(--teal); border-color:var(--teal); color:#fff; }
   /* columna derecha «Si algo va mal» */
   .llamar { display:flex; align-items:center; gap:12px; text-decoration:none; border-radius:12px; padding:10px 12px; margin-top:10px; color:#fff; }
   .llamar b { display:block; font:700 1.5rem/1 Oswald, system-ui, sans-serif; letter-spacing:.02em; }
@@ -370,13 +379,19 @@
       </ul>
     </details>
     <div id="kParado">
-      <label class="campo">Avituallamiento cada <small>(minutos)</small><input type="number" id="kCada" min="5" max="90" step="5" value="30" inputmode="numeric"></label>
+      <label class="campo">Nadador o nadadora<input id="kNadador" maxlength="30" placeholder="Nombre"></label>
+      <label class="campo">Kayakista<input id="kKayakista" maxlength="30" placeholder="Tu nombre"></label>
+      <label class="campo">¿Cuántos avituallamientos vais a hacer?
+        <select id="kNum" class="kSel"></select></label>
+      <div id="kPlan"></div>
+      <p class="hora" id="kPlanTotal"></p>
       <button class="teal" id="kEmpezar" type="button" data-goatcounter-click="clic-kayak-empezar">Empezar travesía</button>
     </div>
     <div id="kMarcha" hidden>
       <div class="kCrono"><span class="cifra" id="kTiempo">0:00</span><small>en el agua</small></div>
       <div class="kAvit" id="kAvitCaja"><span id="kProx">Próximo avituallamiento en 30 min</span></div>
       <button class="naranja" id="kAvit" type="button">✓ Avituallamiento hecho</button>
+      <div class="kTipos" id="kTipos" hidden></div>
       <h3>¿Cómo va el nadador?</h3>
       <div class="kEstados" id="kEstados"></div>
       <div class="kAyuda" id="kAyuda" hidden>
@@ -1412,55 +1427,123 @@ setInterval(cargarPrev, 60 * 60000);
 }
 </script>
 <script>
-// Modo Acompaño: cronómetro, avituallamientos con aviso, estado del nadador y resumen. Solo en este móvil (localStorage).
+// Modo Acompaño: plan de avituallamientos, cronómetro con avisos, estado del nadador y resumen. Solo en este móvil (localStorage).
 {
 const $ = id => document.getElementById(id);
-const CLAVE = "vixia_acompano";
+const CLAVE = "vixia_acompano", CLAVE_PLAN = "vixia_acompano_plan";
+const TIPOS = ["Líquido", "Líquido caliente", "Sólido", "Líquido y sólido", "Gel"];
+const MINUTOS = [10, 15, 20, 25, 30, 35, 40, 45, 50, 60, 75, 90];
+const PREPARA_MIN = 2;          // aviso «prepara» unos minutos antes
 const ESTADOS = [["Bien", 0], ["Frío", 1], ["Cansado", 1], ["Calambre", 1], ["Se para", 2], ["Desorientado", 2]];
-let t = null, reloj = 0, avisado = false, cerrojo = null;
+let t = null, avisos = {}, cerrojo = null, tipoElegido = null;
 const guardar = () => { try { localStorage.setItem(CLAVE, JSON.stringify(t)); } catch (e) {} };
 const mm = ms => { const m = Math.floor(ms / 60000), s = Math.floor(ms / 1000) % 60; return m >= 60 ? Math.floor(m / 60) + " h " + String(m % 60).padStart(2, "0") + " min" : m + ":" + String(s).padStart(2, "0"); };
 const hora = x => new Date(x).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
-function pitar() {
+const opcion = (v, txt, sel) => { const o = new Option(txt, v); o.selected = sel; return o; };
+function pitar(veces) {
   try {
     const ac = new (window.AudioContext || window.webkitAudioContext)();
-    [0, .35, .7].forEach(d => { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = 1800; o.connect(g); g.connect(ac.destination);
+    for (let k = 0; k < veces; k++) { const d = k * .35, o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = 1800; o.connect(g); g.connect(ac.destination);
       g.gain.setValueAtTime(.0001, ac.currentTime + d); g.gain.exponentialRampToValueAtTime(.6, ac.currentTime + d + .02); g.gain.exponentialRampToValueAtTime(.0001, ac.currentTime + d + .25);
-      o.start(ac.currentTime + d); o.stop(ac.currentTime + d + .3); });
+      o.start(ac.currentTime + d); o.stop(ac.currentTime + d + .3); }
   } catch (e) {}
-  if (navigator.vibrate) navigator.vibrate([300, 150, 300, 150, 300]);
+  if (navigator.vibrate) navigator.vibrate(veces > 1 ? [300, 150, 300, 150, 300] : [200]);
 }
 async function pantallaEncendida(si) {
   try { if (si && navigator.wakeLock && !cerrojo) { cerrojo = await navigator.wakeLock.request("screen"); cerrojo.addEventListener("release", () => cerrojo = null); } if (!si && cerrojo) { await cerrojo.release(); cerrojo = null; } } catch (e) {}
 }
+
+// ---- plan antes de salir ----
+let plan = [];
+try { const g = JSON.parse(localStorage.getItem(CLAVE_PLAN) || "null"); if (g) { plan = g.plan || []; $("kNadador").value = g.nadador || ""; $("kKayakista").value = g.kayakista || ""; } } catch (e) {}
+$("kNum").replaceChildren(...Array.from({ length: 13 }, (_, n) => opcion(n, n === 0 ? "Ninguno" : n, n === plan.length)));
+function guardarPlan() { try { localStorage.setItem(CLAVE_PLAN, JSON.stringify({ plan, nadador: $("kNadador").value.trim(), kayakista: $("kKayakista").value.trim() })); } catch (e) {} }
+function pintarPlan() {
+  const n = parseInt($("kNum").value, 10) || 0;
+  while (plan.length < n) plan.push({ min: plan.length ? (plan[plan.length - 1].min || 30) : 30, tipo: "Líquido" });
+  plan.length = n;
+  const cab = document.createElement("div"); cab.className = "kFila kCab"; cab.innerHTML = "<span></span><small>Minutos desde el anterior<br>(el 1.º, desde la salida)</small><small>Qué toma</small>";
+  $("kPlan").replaceChildren(...(plan.length ? [cab] : []), ...plan.map((a, k) => {
+    const f = document.createElement("div"); f.className = "kFila";
+    const b = document.createElement("b"); b.textContent = (k + 1) + ".º";
+    const sm = document.createElement("select"); sm.setAttribute("aria-label", "Minutos del avituallamiento " + (k + 1));
+    sm.append(...MINUTOS.map(m => opcion(m, m + " min", m === a.min)));
+    sm.onchange = () => { a.min = +sm.value; guardarPlan(); total(); };
+    const st = document.createElement("select"); st.setAttribute("aria-label", "Qué toma en el avituallamiento " + (k + 1));
+    st.append(...TIPOS.map(x => opcion(x, x, x === a.tipo)));
+    st.onchange = () => { a.tipo = st.value; guardarPlan(); };
+    f.append(b, sm, st); return f;
+  }));
+  total(); guardarPlan();
+}
+function total() {
+  let acc = 0;
+  $("kPlanTotal").textContent = plan.length ? "Avituallamientos en el minuto " + plan.map(a => (acc += a.min)).join(", ") + "." : "Sin avituallamientos: solo cronómetro y apuntes.";
+}
+$("kNum").onchange = pintarPlan;
+$("kNadador").oninput = $("kKayakista").oninput = guardarPlan;
+// si en «Quién va hoy» ya hay nombres, se proponen aquí
+["qNado", "qKayak"].forEach((id, k) => { const q = $(id); if (q) q.addEventListener("change", () => { const d = $(k ? "kKayakista" : "kNadador"); if (!d.value) { d.value = q.value; guardarPlan(); } }); });
+
+// ---- durante la travesía ----
+function siguiente() {           // el próximo avituallamiento del plan y su hora
+  const k = t.avit.length;
+  if (k >= t.plan.length) return null;
+  const desde = k ? t.avit[k - 1].h : t.inicio;
+  return { k, hora: desde + t.plan[k].min * 60000, tipo: t.plan[k].tipo };
+}
+const quien = () => (t.kayakista ? t.kayakista + ": " : "") + (t.nadador ? "a " + t.nadador : "al nadador");
 function tic() {
   if (!t || t.fin) return;
   const ahora = Date.now();
   $("kTiempo").textContent = mm(ahora - t.inicio);
-  const ult = t.avit.length ? t.avit[t.avit.length - 1] : t.inicio, prox = ult + t.cada * 60000, falta = prox - ahora;
-  const toca = falta <= 0;
-  $("kAvitCaja").classList.toggle("toca", toca);
-  $("kProx").textContent = toca ? "¡Toca avituallamiento! (hace " + mm(-falta) + ")" : "Próximo avituallamiento en " + mm(falta) + " (" + hora(prox) + ")";
-  if (toca && !avisado) { avisado = true; pitar(); }
-  if (toca && avisado && Math.floor(-falta / 60000) > 0 && Math.floor(-falta / 1000) % 60 === 0) pitar();   // recuerda cada minuto
+  const s = siguiente(), caja = $("kAvitCaja");
+  caja.classList.remove("toca", "prepara");
+  if (!s) {
+    $("kProx").textContent = t.plan.length ? "Plan de avituallamientos completado (" + t.plan.length + ")." : "Sin avituallamientos previstos.";
+    $("kAvit").textContent = "+ Avituallamiento extra";
+    return;
+  }
+  const falta = s.hora - ahora, nombre = "avituallamiento " + (s.k + 1) + " · " + s.tipo.toLowerCase();
+  $("kAvit").textContent = "✓ Avituallamiento " + (s.k + 1) + " hecho";
+  if (falta <= 0) {
+    caja.classList.add("toca");
+    $("kProx").textContent = "¡" + quien().charAt(0).toUpperCase() + quien().slice(1) + " le toca el " + nombre + "! (hace " + mm(-falta) + ")";
+    if (!avisos["t" + s.k]) { avisos["t" + s.k] = 1; pitar(3); }
+    else if (Math.floor(-falta / 1000) % 60 === 0 && falta < -1000) pitar(3);     // recuerda cada minuto
+  } else if (falta <= PREPARA_MIN * 60000) {
+    caja.classList.add("prepara");
+    $("kProx").textContent = (t.kayakista ? t.kayakista + ", prepara" : "Prepara") + " el " + nombre + (t.nadador ? " de " + t.nadador : "") + ": en " + mm(falta);
+    if (!avisos["p" + s.k]) { avisos["p" + s.k] = 1; pitar(1); }
+  } else {
+    $("kProx").textContent = "Próximo: " + nombre + " en " + mm(falta) + " (" + hora(s.hora) + ")";
+  }
+}
+function pintarTipos() {
+  const s = siguiente(); tipoElegido = s ? s.tipo : (tipoElegido || "Líquido");
+  $("kTipos").hidden = false;
+  $("kTipos").replaceChildren(...TIPOS.map(x => { const b = document.createElement("button"); b.type = "button"; b.textContent = x; b.setAttribute("aria-pressed", x === tipoElegido);
+    b.onclick = () => { tipoElegido = x; [...$("kTipos").children].forEach(c => c.setAttribute("aria-pressed", c.textContent === x)); }; return b; }));
 }
 function pintar() {
   $("kParado").hidden = !!t; $("kMarcha").hidden = !t || !!t.fin; $("kFin").hidden = !t || !t.fin;
   if (t && !t.fin) {
     const malos = t.notas.filter(n => n.nivel === 2 && Date.now() - n.h < 30 * 60000);
     $("kAyuda").hidden = !malos.length && !t.ayuda;
-    const u = t.notas[t.notas.length - 1];
-    $("kUltimo").textContent = u ? "Último apunte: " + u.txt + " a las " + hora(u.h) + (t.avit.length ? " · " + t.avit.length + " avituallamiento" + (t.avit.length > 1 ? "s" : "") : "") : (t.avit.length ? t.avit.length + " avituallamiento" + (t.avit.length > 1 ? "s" : "") : "");
-    tic();
+    const u = t.notas[t.notas.length - 1], n = t.avit.length;
+    $("kUltimo").textContent = [u ? "Último apunte: " + u.txt + " a las " + hora(u.h) : "", n ? n + " avituallamiento" + (n > 1 ? "s" : "") + " hecho" + (n > 1 ? "s" : "") : ""].filter(Boolean).join(" · ");
+    pintarTipos(); tic();
   }
   if (t && t.fin) $("kResumen").textContent = resumen();
 }
 function resumen() {
-  const dur = t.fin - t.inicio, lineas = ["🛶 Travesía acompañada en kayak (VIXÍA)", "Entrada " + hora(t.inicio) + " · salida " + hora(t.fin) + " · " + mm(dur)];
+  const dur = t.fin - t.inicio, lineas = ["🛶 Travesía acompañada en kayak (VIXÍA)"];
+  if (t.nadador || t.kayakista) lineas.push([t.nadador && "Nada: " + t.nadador, t.kayakista && "Kayak: " + t.kayakista].filter(Boolean).join(" · "));
+  lineas.push("Entrada " + hora(t.inicio) + " · salida " + hora(t.fin) + " · " + mm(dur));
   if (t.avit.length) {
-    const marcas = [t.inicio, ...t.avit], gaps = t.avit.map((a, k) => Math.round((a - marcas[k]) / 60000));
-    lineas.push("Avituallamientos: " + t.avit.length + " (" + t.avit.map(hora).join(", ") + "), cada " + Math.round(gaps.reduce((a, b) => a + b, 0) / gaps.length) + " min de media");
-  } else lineas.push("Avituallamientos: ninguno");
+    lineas.push("Avituallamientos: " + t.avit.length + (t.plan.length ? " de " + t.plan.length + " previstos" : ""));
+    t.avit.forEach((a, k) => lineas.push("  " + (k + 1) + ". " + hora(a.h) + " (min " + Math.round((a.h - t.inicio) / 60000) + ") · " + a.tipo));
+  } else lineas.push("Avituallamientos: ninguno" + (t.plan.length ? " (había " + t.plan.length + " previstos)" : ""));
   if (t.notas.length) lineas.push("Cómo iba: " + t.notas.map(n => n.txt.toLowerCase() + " (min " + Math.round((n.h - t.inicio) / 60000) + ")").join(", "));
   return lineas.join("\n");
 }
@@ -1470,12 +1553,11 @@ $("kEstados").replaceChildren(...ESTADOS.map(([txt, nivel]) => {
   return b;
 }));
 $("kEmpezar").onclick = () => {
-  const cada = Math.min(90, Math.max(5, parseInt($("kCada").value, 10) || 30));
-  t = { inicio: Date.now(), cada, avit: [], notas: [], ayuda: false, fin: null }; avisado = false;
-  guardar(); pantallaEncendida(true); pintar();
+  t = { inicio: Date.now(), plan: plan.map(a => ({ ...a })), nadador: $("kNadador").value.trim(), kayakista: $("kKayakista").value.trim(), avit: [], notas: [], ayuda: false, fin: null };
+  avisos = {}; guardar(); pantallaEncendida(true); pintar();
   try { new (window.AudioContext || window.webkitAudioContext)().resume(); } catch (e) {}   // desbloquea el sonido con este toque
 };
-$("kAvit").onclick = () => { t.avit.push(Date.now()); avisado = false; guardar(); pintar(); if (navigator.vibrate) navigator.vibrate(60); };
+$("kAvit").onclick = () => { t.avit.push({ h: Date.now(), tipo: tipoElegido || "Líquido" }); guardar(); pintar(); if (navigator.vibrate) navigator.vibrate(60); };
 $("kTerminar").onclick = () => { if (!confirm("¿Terminar la travesía?")) return; t.fin = Date.now(); guardar(); pantallaEncendida(false); pintar(); };
 $("kCompartir").onclick = async () => {
   const texto = resumen();
@@ -1484,10 +1566,11 @@ $("kCompartir").onclick = async () => {
 };
 $("kOtra").onclick = () => { t = null; try { localStorage.removeItem(CLAVE); } catch (e) {} pintar(); };
 try { t = JSON.parse(localStorage.getItem(CLAVE) || "null"); } catch (e) { t = null; }
-if (t && !t.fin) pantallaEncendida(true);
+if (t && (!t.plan || t.avit.some(a => typeof a === "number"))) t = null;     // formato antiguo
+if (t && !t.fin) { pantallaEncendida(true); const s0 = siguiente(); if (s0) { if (Date.now() > s0.hora) avisos["t" + s0.k] = 1; if (Date.now() > s0.hora - PREPARA_MIN * 60000) avisos["p" + s0.k] = 1; } }
 document.addEventListener("visibilitychange", () => { if (!document.hidden && t && !t.fin) { pantallaEncendida(true); pintar(); } });
-pintar();
-reloj = setInterval(tic, 1000);
+pintarPlan(); pintar();
+setInterval(tic, 1000);
 }
 </script>
 <dialog class="anim-dlg" id="dlgAnim" aria-labelledby="dlgAnimTit">
