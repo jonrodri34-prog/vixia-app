@@ -169,6 +169,30 @@
   .anim-pest button { width:auto; min-height:36px; padding:6px 14px; font-size:.9rem; border-radius:999px; color:#cfe6ea; background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.25); }
   .anim-pest button.activa { background:var(--naranja); border-color:var(--naranja); color:#fff; }
   .anim-nota { margin:0; padding:0 16px 14px; font-size:.85rem; opacity:.75; text-align:center; }
+  /* pestaña «Ejemplo real» del Tercer Tiempo */
+  .anim-pest button.ej { border-style:dashed; color:#e8ff1a; border-color:rgba(232,255,26,.6); }
+  .anim-pest button.ej.activa { background:#e8ff1a; color:#0f2540; border-style:solid; }
+  .anim-ejemplo { background:#eef3f7; color:#14212b; max-height:min(62vh,560px); overflow:auto; padding:14px; }
+  .anim-ejemplo h3 { margin:14px 0 6px; font:700 1rem Oswald, system-ui, sans-serif; text-transform:uppercase; color:#0f2540; letter-spacing:.03em; }
+  .anim-ejemplo h3:first-child { margin-top:0; }
+  .ej-tarj { background:#fff; border-radius:12px; padding:12px; margin-bottom:12px; }
+  .ej-cifras { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; }
+  .ej-cifras div { background:#eef3f7; border-radius:10px; padding:8px 4px; text-align:center; font-size:.75rem; color:#4a5a66; }
+  .ej-cifras b { display:block; font:700 1.15rem Oswald, system-ui, sans-serif; color:#0f2540; }
+  .ej-lect { background:#fff4e5; border-left:4px solid var(--naranja); border-radius:8px; padding:8px 10px; font-size:.9rem; margin-top:8px; }
+  .ej-leyenda { display:flex; flex-wrap:wrap; gap:4px 14px; font-size:.8rem; color:#4a5a66; margin-top:4px; }
+  .ej-leyenda i { display:inline-block; width:14px; height:4px; border-radius:2px; vertical-align:middle; margin-right:5px; }
+  .ej-chips { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+  .ej-chips button { width:auto; min-height:32px; padding:4px 10px; font:600 .8rem Barlow, system-ui, sans-serif; text-transform:none; border-radius:999px; background:#fff; color:#0f2540; border:1px solid #c8d6e0; }
+  .ej-chips button[aria-pressed=true] { background:#1e6b7a; border-color:#1e6b7a; color:#fff; }
+  .ej-roles { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+  .ej-roles div { background:#fff; border-radius:12px; padding:10px; font-size:.85rem; }
+  .ej-roles b { display:block; font:700 .95rem Oswald, system-ui, sans-serif; text-transform:uppercase; color:#0f2540; margin-bottom:4px; }
+  .ej-roles ul { margin:0; padding-left:16px; }
+  .ej-dev { display:inline-block; font:700 .65rem Barlow, system-ui, sans-serif; letter-spacing:.05em; background:#ff7a1a; color:#fff; border-radius:999px; padding:1px 6px; margin-left:4px; vertical-align:middle; }
+  .ej-tabla { width:100%; border-collapse:collapse; font-size:.82rem; }
+  .ej-tabla td, .ej-tabla th { text-align:left; padding:5px 6px; border-bottom:1px solid #e3ebf1; vertical-align:top; }
+  @media (max-width:640px) { .ej-roles { grid-template-columns:1fr; } .ej-cifras { grid-template-columns:repeat(2,minmax(0,1fr)); } }
   /* columna derecha «Si algo va mal» */
   .llamar { display:flex; align-items:center; gap:12px; text-decoration:none; border-radius:12px; padding:10px 12px; margin-top:10px; color:#fff; }
   .llamar b { display:block; font:700 1.5rem/1 Oswald, system-ui, sans-serif; letter-spacing:.02em; }
@@ -1168,7 +1192,42 @@ pintarPerfiles();
   <div class="anim-cab"><h2 id="dlgAnimTit">Así funciona VIXÍA</h2><button class="cerrar" id="dlgAnimCerrar" type="button" aria-label="Cerrar">×</button></div>
   <div class="anim-marco" id="animMarco"></div>
   <div class="anim-barra"><i id="animBarra"></i></div>
-  <div class="anim-pest" id="animPest"><button type="button">Nadas solo</button><button type="button">Con kayak</button><button type="button">Botón SOS</button><button type="button">Tercer Tiempo</button></div>
+  <div class="anim-ejemplo" id="animEjemplo" hidden>
+    <div class="ej-tarj">
+      <h3>Ejemplo real · travesía en Moaña · diciembre</h3>
+      <p style="margin:0 0 8px;font-size:.9rem">Esto es lo que verás en el Tercer Tiempo al terminar, con los datos de un reloj de natación. Sin posiciones GPS.</p>
+      <div class="ej-cifras"><div><b>59 min</b>en el agua</div><div><b>2961 m</b>distancia</div><div><b>14 °C</b>agua</div><div><b>2:00</b>/100 m de media</div></div>
+    </div>
+    <div class="ej-tarj">
+      <h3>Ritmo y temperatura cada 500 m</h3>
+      <svg id="ejGrafica" viewBox="0 0 600 300" style="width:100%;max-width:560px;height:auto;display:block;margin:0 auto" role="img" aria-label="Ritmo, metros por brazada y temperatura del agua por tramos de 500 metros"></svg>
+      <div class="ej-leyenda"><span><i style="background:#ff7a1a"></i>Ritmo /100 m (abajo = más lento)</span><span><i style="background:#2f8f9d"></i>Metros por brazada</span><span><i style="background:#7fb3ff"></i>Agua (°C)</span></div>
+      <div class="ej-lect" id="ejLectura"></div>
+    </div>
+    <div class="ej-tarj">
+      <h3>¿Cómo estabas en el tramo lento?</h3>
+      <p style="margin:0;font-size:.88rem">En tu sesión marcarás lo que notabas en cada tramo, y la próxima vez la app te lo recordará: «La última vez, a los 30 minutos, se te entumecieron las manos». Prueba a tocar:</p>
+      <div class="ej-chips" id="ejChips"></div>
+    </div>
+    <h3>Qué ve cada uno al terminar</h3>
+    <div class="ej-roles">
+      <div><b>🏊 Nadador</b><ul><li>Ritmo, brazada y temperatura por tramos</li><li>Sensaciones y temblor al salir</li><li>Comparación con sesiones anteriores</li></ul></div>
+      <div><b>🛶 Kayak <span class="ej-dev">EN DESARROLLO</span></b><ul><li>Distancia remada y cadencia de palada</li><li>Avituallamientos</li><li>Distancia al nadador durante la travesía</li></ul></div>
+      <div><b>📱 Tierra <span class="ej-dev">EN DESARROLLO</span></b><ul><li>Hora de entrada y de salida</li><li>Avisos recibidos durante la sesión</li><li>Confirmación de que todos salieron</li></ul></div>
+    </div>
+    <h3>Qué registramos y por qué</h3>
+    <div class="ej-tarj">
+      <table class="ej-tabla">
+        <tr><th>Fase</th><th>Qué pasa</th><th>Qué se apunta</th></tr>
+        <tr><td><b>Choque térmico</b> (primeros minutos)</td><td>Jadeo y respiración rápida.</td><td>Minuto en que se normaliza la respiración.</td></tr>
+        <tr><td><b>Pérdida de eficacia</b> (desde unos 10–30 min)</td><td>Los músculos se enfrían: brazada más corta, manos torpes.</td><td>Ritmo, metros por brazada y sensaciones por tramo.</td></tr>
+        <tr><td><b>Después de salir</b></td><td>El cuerpo sigue enfriándose un rato.</td><td>Temblor (0–3) y sensación térmica.</td></tr>
+      </table>
+      <p style="margin:8px 0 0;font-size:.78rem;color:#4a5a66">Escalas: sensación térmica de 7 puntos (ASHRAE 55), temblor adaptado de BSAS (Badjatia y cols., 2008), esfuerzo CR10 de Borg. Fases del agua fría: Tipton y cols., Universidad de Portsmouth. Son datos para conocerte, no un diagnóstico.</p>
+    </div>
+  </div>
+
+  <div class="anim-pest" id="animPest"><button type="button">Nadas solo</button><button type="button">Con kayak</button><button type="button">Botón SOS</button><button type="button">Tercer Tiempo</button><button type="button" class="ej">📊 Ejemplo real</button></div>
   <p class="anim-nota">Animaciones explicativas. Lo marcado «En desarrollo» todavía no funciona en el módulo.</p>
   <template id="animPlantilla">
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" class="animA vista" role="img" aria-labelledby="A_animTit A_animDesc" xmlns:c2pa="http://c2pa.org/manifest">
@@ -2057,12 +2116,13 @@ pintarPerfiles();
   </template>
 </dialog>
 <script>
-/* «Así funciona VIXÍA»: las 4 animaciones (8 + 7 + 5 + 8 s) solo se cargan al abrir la ventana */
+/* «Así funciona VIXÍA»: las 4 animaciones (8 + 7 + 5 + 8 s) solo se cargan al abrir la ventana, más la pestaña «Ejemplo real» */
 (function(){
   var dlg=document.getElementById('dlgAnim'), marco=document.getElementById('animMarco'), barra=document.getElementById('animBarra');
   var bts=[].slice.call(document.querySelectorAll('#animPest button')), dur=[8,7,5,8], i=0, t0=0, temp=0, raf=0;
   var quieto=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   function mostrar(n){
+    ejemplo(false);
     i=n; var vs=marco.querySelectorAll('svg.vista'), v=vs[n], nuevo=v.cloneNode(true);
     v.parentNode.replaceChild(nuevo,v);                       // reinicia las animaciones CSS
     if(nuevo.setCurrentTime) nuevo.setCurrentTime(0);         // y las SMIL
@@ -2070,8 +2130,8 @@ pintarPerfiles();
     bts.forEach(function(b,k){ b.classList.toggle('activa',k===n); b.setAttribute('aria-pressed',k===n); });
     t0=performance.now();
   }
-  function siguiente(){ clearTimeout(temp); if(quieto) return; temp=setTimeout(function(){ mostrar((i+1)%dur.length); siguiente(); }, dur[i]*1000); }
-  function paso(ahora){ barra.style.width=(Math.min((ahora-t0)/(dur[i]*1000),1)*100)+'%'; raf=requestAnimationFrame(paso); }
+  function siguiente(){ clearTimeout(temp); if(quieto||i>=dur.length) return; temp=setTimeout(function(){ mostrar((i+1)%dur.length); siguiente(); }, dur[i]*1000); }
+  function paso(ahora){ if(i>=dur.length){ raf=requestAnimationFrame(paso); return; } barra.style.width=(Math.min((ahora-t0)/(dur[i]*1000),1)*100)+'%'; raf=requestAnimationFrame(paso); }
   function abrir(){
     marco.innerHTML=''; marco.appendChild(document.getElementById('animPlantilla').content.cloneNode(true));
     if(dlg.showModal) dlg.showModal(); else dlg.setAttribute('open','');
@@ -2082,7 +2142,48 @@ pintarPerfiles();
   document.getElementById('dlgAnimCerrar').addEventListener('click',cerrar);
   dlg.addEventListener('close',function(){ clearTimeout(temp); cancelAnimationFrame(raf); marco.innerHTML=''; });
   dlg.addEventListener('click',function(e){ if(e.target===dlg) cerrar(); });   // pulsar fuera cierra
-  bts.forEach(function(b,k){ b.addEventListener('click',function(){ mostrar(k); siguiente(); }); });
+  bts.forEach(function(b,k){ b.addEventListener('click',function(){ if(k>=dur.length){ verEjemplo(k); } else { mostrar(k); siguiente(); } }); });
+  /* pestaña «Ejemplo real»: travesía de Moaña (dic 2026), tramos de 500 m calculados del archivo del reloj, sin GPS */
+  var ejPanel=document.getElementById('animEjemplo'), ejHecho=false;
+  function ejemplo(ver){ ejPanel.hidden=!ver; marco.hidden=ver; barra.parentNode.hidden=ver; }
+  function verEjemplo(k){
+    clearTimeout(temp); i=k; ejemplo(true);
+    bts.forEach(function(b,j){ b.classList.toggle('activa',j===k); b.setAttribute('aria-pressed',j===k); });
+    if(!ejHecho){ pintarEjemplo(); ejHecho=true; }
+    ejPanel.scrollTop=0;
+  }
+  function pintarEjemplo(){
+    var T=[{n:1,fin:9.5,r:113.6,c:30.2,t:14.0},{n:2,fin:19.1,r:115.4,c:30.2,t:14.1},{n:3,fin:28.9,r:118.1,c:30.7,t:13.8},
+           {n:4,fin:39.2,r:123.0,c:29.8,t:14.0},{n:5,fin:49.4,r:122.3,c:30.1,t:14.0},{n:6,fin:59.3,r:128.9,c:29.3,t:14.5}];
+    var base=T[0].r;
+    T.forEach(function(t){ t.m=(100/t.r)/(t.c/60); t.caida=(t.r-base)/base*100; });
+    function mmss(x){ var m=Math.floor(x/60), r=Math.round(x-m*60); if(r===60){m++;r=0;} return m+':'+(r<10?'0':'')+r; }
+    var W=600,H=300,L=64,R=54,A=30,B=48, X=function(k){ return L+(W-L-R)*(k+.5)/T.length; };
+    var Y=function(v){ return A+(H-A-B)*(v-110)/22; }, YM=function(v){ return A+(H-A-B)*(1-(v-1.4)/.5); }, YT=function(v){ return A+(H-A-B)*(1-(v-10)/8); };
+    var s='';
+    for(var v=110; v<=130; v+=5) s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="#e3ebf1"/><text x="'+(L-8)+'" y="'+(Y(v)+5)+'" font-size="17" text-anchor="end" fill="#7a8a96">'+mmss(v)+'</text>';
+    T.forEach(function(t,k){
+      if(t.caida>=5) s+='<rect x="'+(X(k)-40)+'" y="'+A+'" width="80" height="'+(H-A-B)+'" rx="8" fill="#ff7a1a" opacity=".08"/>';
+      s+='<text x="'+X(k)+'" y="'+(H-B+20)+'" font-size="17" text-anchor="middle" fill="#4a5a66">'+Math.min(t.n*500,2961)+' m</text>';
+      s+='<text x="'+X(k)+'" y="'+(H-B+38)+'" font-size="14" text-anchor="middle" fill="#9aa8b2">min '+Math.round(t.fin)+'</text>';
+    });
+    function linea(f,col,w,dash){ return '<polyline fill="none" stroke="'+col+'" stroke-width="'+w+'" stroke-linejoin="round" stroke-linecap="round"'+(dash?' stroke-dasharray="'+dash+'"':'')+' points="'+T.map(function(t,k){ return X(k)+','+f(t); }).join(' ')+'"/>'; }
+    s+=linea(function(t){ return YT(t.t); },'#7fb3ff',3,'6 6')+linea(function(t){ return YM(t.m); },'#2f8f9d',3)+linea(function(t){ return Y(t.r); },'#ff7a1a',4);
+    T.forEach(function(t,k){
+      s+='<circle cx="'+X(k)+'" cy="'+Y(t.r)+'" r="6" fill="#ff7a1a" stroke="#fff" stroke-width="2"/><text x="'+X(k)+'" y="'+(Y(t.r)-11)+'" font-size="17" font-weight="700" text-anchor="middle" fill="#c25200">'+mmss(t.r)+'</text>';
+      s+='<circle cx="'+X(k)+'" cy="'+YM(t.m)+'" r="4" fill="#2f8f9d"/>';
+    });
+    s+='<text x="'+(W-R+6)+'" y="'+(YT(14)+5)+'" font-size="15" fill="#5b8fe0">14 °C</text>';
+    document.getElementById('ejGrafica').innerHTML=s;
+    var p=T[0], u=T[T.length-1], f2=function(x){ return x.toFixed(2).replace('.',','); };
+    document.getElementById('ejLectura').innerHTML='<b>Lectura automática:</b> el ritmo pasa de <b>'+mmss(p.r)+'</b> a <b>'+mmss(u.r)+'</b> /100 m ('+Math.round(u.caida)+' % más lento) y empieza a caer hacia el minuto 30. Las brazadas por minuto casi no cambian, pero cada una avanza menos ('+f2(p.m)+' → '+f2(u.m)+' m). Encaja con frío o cansancio muscular, o con corriente en contra a la vuelta: por eso la app te pregunta cómo estabas.';
+    var ch=document.getElementById('ejChips');
+    ['Bien','Manos torpes','Entumecido','Dolor de cabeza','Frío intenso','Cansado','Corriente en contra'].forEach(function(o){
+      var b=document.createElement('button'); b.type='button'; b.textContent=o; b.setAttribute('aria-pressed','false');
+      b.addEventListener('click',function(){ b.setAttribute('aria-pressed', b.getAttribute('aria-pressed')!=='true'); });
+      ch.appendChild(b);
+    });
+  }
 })();
 </script>
 </body>
