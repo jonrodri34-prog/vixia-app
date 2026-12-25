@@ -31,6 +31,11 @@ jobs:
         continue-on-error: true
         env:
           METEOSIX_KEY: ${{ secrets.METEOSIX_KEY }}
+      - name: Prevision por zona (viento, olas, cielo y mareas)
+        run: python3 prevision.py
+        continue-on-error: true
+        env:
+          METEOSIX_KEY: ${{ secrets.METEOSIX_KEY }}
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:
