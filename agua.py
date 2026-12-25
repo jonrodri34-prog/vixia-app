@@ -24,6 +24,7 @@ ZONAS = {
     "Praia América": (-8.825, 42.130),
     "O Grove": (-8.860, 42.500),
     "Illas Cíes": (-8.895, 42.225),
+    "Corrubedo": (-9.066, 42.567),
 }
 
 
@@ -73,6 +74,9 @@ dia_modelo = str((ahora - timedelta(hours=HORA_MODELOS)).date())
 agua = leer_publicado()
 
 toca = agua.get("dia_modelo") != dia_modelo
+# si se ha añadido o quitado una zona, se vuelve a pedir aunque ya se tenga la del dia
+if [z.get("zona") for z in agua.get("zonas", [])] != list(ZONAS):
+    toca = True
 if "fallo" in agua and ahora - datetime.fromisoformat(agua["fallo"]) < timedelta(hours=ESPERA_FALLO):
     toca = False
 
