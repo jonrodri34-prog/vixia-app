@@ -232,7 +232,9 @@
   #kTerminar, #kCompartir { margin-top:12px; }
   .kOtra { color:var(--teal); border-color:var(--teal); }
   .kSel { display:block; width:100%; min-height:48px; margin-top:4px; font:600 1.05rem Barlow, system-ui, sans-serif; color:var(--navy); background:#fff; border:2px solid var(--teal2); border-radius:10px; padding:0 10px; }
-  .kFila { display:grid; grid-template-columns:auto 1fr 1.3fr; gap:6px; align-items:center; margin-bottom:6px; }
+  .kFila { display:grid; grid-template-columns:auto 1fr; gap:6px 8px; align-items:center; margin-bottom:10px; }
+  .kFila .kTiposPlan { grid-column:2; margin-top:0; }
+  .kCab small { grid-column:1 / -1; }
   .kFila b { font-family:Oswald, system-ui, sans-serif; color:var(--navy); min-width:28px; }
   .kFila select { min-height:44px; font:600 .95rem Barlow, system-ui, sans-serif; color:var(--navy); background:#fff; border:2px solid #c8d6e0; border-radius:10px; padding:0 6px; width:100%; }
   .kCab small { font-size:.75rem; color:#4a5a66; line-height:1.2; }
@@ -1440,7 +1442,9 @@ setInterval(cargarPrev, 60 * 60000);
 {
 const $ = id => document.getElementById(id);
 const CLAVE = "vixia_acompano", CLAVE_PLAN = "vixia_acompano_plan";
-const TIPOS = ["Líquido", "Líquido caliente", "Sólido", "Líquido y sólido", "Gel"];
+const TIPOS = ["Líquido", "Líquido caliente", "Sólido", "Gel"];
+const texto = tipos => (tipos && tipos.length ? tipos.join(" + ") : "sin especificar");
+const aLista = x => Array.isArray(x) ? x : x ? (x === "Líquido y sólido" ? ["Líquido", "Sólido"] : [x]) : [];
 const MINUTOS = [10, 15, 20, 25, 30, 35, 40, 45, 50, 60, 75, 90];
 const PREPARA_MIN = 2;          // aviso «prepara» unos minutos antes
 const ESTADOS = [["Bien", 0], ["Frío", 1], ["Cansado", 1], ["Calambre", 1], ["Se para", 2], ["Desorientado", 2]];
@@ -1464,24 +1468,24 @@ async function pantallaEncendida(si) {
 
 // ---- plan antes de salir ----
 let plan = [];
-plan = [{ min: 30, tipo: "Líquido" }, { min: 30, tipo: "Líquido" }];   // propuesta inicial: se cambia con el desplegable
-try { const g = JSON.parse(localStorage.getItem(CLAVE_PLAN) || "null"); if (g) { plan = g.plan || []; $("kNadador").value = g.nadador || ""; $("kKayakista").value = g.kayakista || ""; } } catch (e) {}
+plan = [{ min: 30, tipos: ["Líquido"] }, { min: 30, tipos: ["Líquido"] }];   // propuesta inicial: se cambia con el desplegable
+try { const g = JSON.parse(localStorage.getItem(CLAVE_PLAN) || "null"); if (g) { plan = (g.plan || []).map(a => ({ min: a.min, tipos: aLista(a.tipos || a.tipo) })); $("kNadador").value = g.nadador || ""; $("kKayakista").value = g.kayakista || ""; } } catch (e) {}
 $("kNum").replaceChildren(...Array.from({ length: 13 }, (_, n) => opcion(n, n === 0 ? "Ninguno" : n, n === plan.length)));
 function guardarPlan() { try { localStorage.setItem(CLAVE_PLAN, JSON.stringify({ plan, nadador: $("kNadador").value.trim(), kayakista: $("kKayakista").value.trim() })); } catch (e) {} }
 function pintarPlan() {
   const n = parseInt($("kNum").value, 10) || 0;
-  while (plan.length < n) plan.push({ min: plan.length ? (plan[plan.length - 1].min || 30) : 30, tipo: "Líquido" });
+  while (plan.length < n) plan.push({ min: plan.length ? (plan[plan.length - 1].min || 30) : 30, tipos: ["Líquido"] });
   plan.length = n;
-  const cab = document.createElement("div"); cab.className = "kFila kCab"; cab.innerHTML = "<span></span><small>Minutos desde el anterior<br>(el 1.º, desde la salida)</small><small>Qué toma</small>";
+  const cab = document.createElement("div"); cab.className = "kFila kCab"; cab.innerHTML = "<span></span><small>Minutos desde el anterior (el 1.º, desde la salida) y qué toma: puedes marcar varias cosas</small>";
   $("kPlan").replaceChildren(...(plan.length ? [cab] : []), ...plan.map((a, k) => {
     const f = document.createElement("div"); f.className = "kFila";
     const b = document.createElement("b"); b.textContent = (k + 1) + ".º";
     const sm = document.createElement("select"); sm.setAttribute("aria-label", "Minutos del avituallamiento " + (k + 1));
     sm.append(...MINUTOS.map(m => opcion(m, m + " min", m === a.min)));
     sm.onchange = () => { a.min = +sm.value; guardarPlan(); total(); };
-    const st = document.createElement("select"); st.setAttribute("aria-label", "Qué toma en el avituallamiento " + (k + 1));
-    st.append(...TIPOS.map(x => opcion(x, x, x === a.tipo)));
-    st.onchange = () => { a.tipo = st.value; guardarPlan(); };
+    const st = document.createElement("div"); st.className = "kTipos kTiposPlan"; st.setAttribute("role", "group"); st.setAttribute("aria-label", "Qué toma en el avituallamiento " + (k + 1));
+    st.append(...TIPOS.map(x => { const c = document.createElement("button"); c.type = "button"; c.textContent = x; c.setAttribute("aria-pressed", a.tipos.includes(x));
+      c.onclick = () => { const i = a.tipos.indexOf(x); if (i >= 0) a.tipos.splice(i, 1); else a.tipos.push(x); a.tipos.sort((p, q) => TIPOS.indexOf(p) - TIPOS.indexOf(q)); c.setAttribute("aria-pressed", i < 0); guardarPlan(); }; return c; }));
     f.append(b, sm, st); return f;
   }));
   total(); guardarPlan();
@@ -1500,7 +1504,7 @@ function siguiente() {           // el próximo avituallamiento del plan y su ho
   const k = t.avit.length;
   if (k >= t.plan.length) return null;
   const desde = k ? t.avit[k - 1].h : t.inicio;
-  return { k, hora: desde + t.plan[k].min * 60000, tipo: t.plan[k].tipo };
+  return { k, hora: desde + t.plan[k].min * 60000, tipos: t.plan[k].tipos };
 }
 const quien = () => (t.kayakista ? t.kayakista + ": " : "") + (t.nadador ? "a " + t.nadador : "al nadador");
 function tic() {
@@ -1514,7 +1518,7 @@ function tic() {
     $("kAvit").textContent = "+ Avituallamiento extra";
     return;
   }
-  const falta = s.hora - ahora, nombre = "avituallamiento " + (s.k + 1) + " · " + s.tipo.toLowerCase();
+  const falta = s.hora - ahora, nombre = "avituallamiento " + (s.k + 1) + " · " + texto(s.tipos).toLowerCase();
   $("kAvit").textContent = "✓ Avituallamiento " + (s.k + 1) + " hecho";
   if (falta <= 0) {
     caja.classList.add("toca");
@@ -1530,10 +1534,10 @@ function tic() {
   }
 }
 function pintarTipos() {
-  const s = siguiente(); tipoElegido = s ? s.tipo : (tipoElegido || "Líquido");
+  const s = siguiente(); tipoElegido = s ? [...s.tipos] : ["Líquido"];
   $("kTipos").hidden = false;
-  $("kTipos").replaceChildren(...TIPOS.map(x => { const b = document.createElement("button"); b.type = "button"; b.textContent = x; b.setAttribute("aria-pressed", x === tipoElegido);
-    b.onclick = () => { tipoElegido = x; [...$("kTipos").children].forEach(c => c.setAttribute("aria-pressed", c.textContent === x)); }; return b; }));
+  $("kTipos").replaceChildren(...TIPOS.map(x => { const b = document.createElement("button"); b.type = "button"; b.textContent = x; b.setAttribute("aria-pressed", tipoElegido.includes(x));
+    b.onclick = () => { const i = tipoElegido.indexOf(x); if (i >= 0) tipoElegido.splice(i, 1); else tipoElegido.push(x); tipoElegido.sort((p, q) => TIPOS.indexOf(p) - TIPOS.indexOf(q)); b.setAttribute("aria-pressed", i < 0); }; return b; }));
 }
 function pintar() {
   $("kParado").hidden = !!t; $("kMarcha").hidden = !t || !!t.fin; $("kFin").hidden = !t || !t.fin;
@@ -1542,7 +1546,7 @@ function pintar() {
     $("kAyuda").hidden = !malos.length && !t.ayuda;
     const u = t.notas[t.notas.length - 1], n = t.avit.length;
     $("kUltimo").hidden = true; $("kUltimo").textContent = [u ? "Último apunte: " + u.txt + " a las " + hora(u.h) : "", n ? n + " avituallamiento" + (n > 1 ? "s" : "") + " hecho" + (n > 1 ? "s" : "") : ""].filter(Boolean).join(" · ");
-    const log = [...t.notas.map(x => ({ h: x.h, txt: x.txt })), ...t.avit.map((x, k) => ({ h: x.h, txt: "Avituallamiento " + (k + 1) + " · " + x.tipo.toLowerCase() }))].sort((a, b) => b.h - a.h);
+    const log = [...t.notas.map(x => ({ h: x.h, txt: x.txt })), ...t.avit.map((x, k) => ({ h: x.h, txt: "Avituallamiento " + (k + 1) + " · " + texto(x.tipos).toLowerCase() }))].sort((a, b) => b.h - a.h);
     $("kLog").replaceChildren(...log.map(x => { const li = document.createElement("li"); const b = document.createElement("b"); b.textContent = "min " + Math.round((x.h - t.inicio) / 60000); li.append(b, x.txt); return li; }));
     pintarTipos(); tic();
   }
@@ -1554,7 +1558,7 @@ function resumen() {
   lineas.push("Entrada " + hora(t.inicio) + " · salida " + hora(t.fin) + " · " + mm(dur));
   if (t.avit.length) {
     lineas.push("Avituallamientos: " + t.avit.length + (t.plan.length ? " de " + t.plan.length + " previstos" : ""));
-    t.avit.forEach((a, k) => lineas.push("  " + (k + 1) + ". " + hora(a.h) + " (min " + Math.round((a.h - t.inicio) / 60000) + ") · " + a.tipo));
+    t.avit.forEach((a, k) => lineas.push("  " + (k + 1) + ". " + hora(a.h) + " (min " + Math.round((a.h - t.inicio) / 60000) + ") · " + texto(a.tipos)));
   } else lineas.push("Avituallamientos: ninguno" + (t.plan.length ? " (había " + t.plan.length + " previstos)" : ""));
   if (t.notas.length) lineas.push("Cómo iba: " + t.notas.map(n => n.txt.toLowerCase() + " (min " + Math.round((n.h - t.inicio) / 60000) + ")").join(", "));
   return lineas.join("\n");
@@ -1565,13 +1569,13 @@ $("kEstados").replaceChildren(...ESTADOS.map(([txt, nivel]) => {
   return b;
 }));
 $("kEmpezar").onclick = () => {
-  t = { inicio: Date.now(), plan: plan.map(a => ({ ...a })), nadador: $("kNadador").value.trim(), kayakista: $("kKayakista").value.trim(), avit: [], notas: [], ayuda: false, fin: null };
+  t = { inicio: Date.now(), plan: plan.map(a => ({ min: a.min, tipos: [...a.tipos] })), nadador: $("kNadador").value.trim(), kayakista: $("kKayakista").value.trim(), avit: [], notas: [], ayuda: false, fin: null };
   avisos = {}; guardar(); pantallaEncendida(true); pintar();
   try { new (window.AudioContext || window.webkitAudioContext)().resume(); } catch (e) {}   // desbloquea el sonido con este toque
 };
 $("kApuntar").onclick = () => { const v = $("kTexto").value.trim(); if (!v || !t) return; t.notas.push({ txt: v, nivel: 0, h: Date.now() }); $("kTexto").value = ""; guardar(); pintar(); };
 $("kTexto").addEventListener("keydown", e => { if (e.key === "Enter") $("kApuntar").onclick(); });
-$("kAvit").onclick = () => { t.avit.push({ h: Date.now(), tipo: tipoElegido || "Líquido" }); guardar(); pintar(); if (navigator.vibrate) navigator.vibrate(60); };
+$("kAvit").onclick = () => { t.avit.push({ h: Date.now(), tipos: [...(tipoElegido || [])] }); guardar(); pintar(); if (navigator.vibrate) navigator.vibrate(60); };
 $("kTerminar").onclick = () => { if (!confirm("¿Terminar la travesía?")) return; t.fin = Date.now(); guardar(); pantallaEncendida(false); pintar(); };
 $("kCompartir").onclick = async () => {
   const texto = resumen();
@@ -1581,6 +1585,7 @@ $("kCompartir").onclick = async () => {
 $("kOtra").onclick = () => { t = null; try { localStorage.removeItem(CLAVE); } catch (e) {} pintar(); };
 try { t = JSON.parse(localStorage.getItem(CLAVE) || "null"); } catch (e) { t = null; }
 if (t && (!t.plan || t.avit.some(a => typeof a === "number"))) t = null;     // formato antiguo
+if (t) { t.plan.forEach(a => a.tipos = aLista(a.tipos || a.tipo)); t.avit.forEach(a => a.tipos = aLista(a.tipos || a.tipo)); }
 if (t && !t.fin) { pantallaEncendida(true); const s0 = siguiente(); if (s0) { if (Date.now() > s0.hora) avisos["t" + s0.k] = 1; if (Date.now() > s0.hora - PREPARA_MIN * 60000) avisos["p" + s0.k] = 1; } }
 document.addEventListener("visibilitychange", () => { if (!document.hidden && t && !t.fin) { pantallaEncendida(true); pintar(); } });
 pintarPlan(); pintar();
