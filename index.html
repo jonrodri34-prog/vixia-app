@@ -1324,6 +1324,16 @@ pintarPerfiles();
 // Rutas aportadas por colaboradores (fichas de zona revisadas)
 {
 const RUTAS = {
+  "Moaña": { titulo: "🧭 Ruta Nadador do Fisgón · Moaña", por: "Aportada por Jon, 7 años nadando aquí. Revisada por VIXÍA.", partes: [
+    ["Entrada", "Escaleras del Porto de Meira (42.2827, -8.7215). Se aparca a pie de las escaleras. Bar cerca; duchas en la playa en verano. Buena cobertura."],
+    ["Ruta · escaleras ⇄ estatua do Fisgón (~2200 m)", "De las escaleras hasta la estatua do Fisgón y vuelta, en paralelo a la playa."],
+    ["Para alargar (2500–3000 m)", "Desde el Fisgón hasta el puerto deportivo y vuelta."],
+    ["Peligros", "Bateas, boyas de amarre y redes. La playa está balizada todo el año: zona segura y abrigada. Hay que ir por dentro de las boyas de balizamiento."],
+    ["Viento y marea", "Resguardada con N, NE y NO. No se nada con S ni SO, ni a partir de 20 km/h. Mejor con media marea subiendo: con poca agua, en las escaleras hay que bajar a las rocas y los mejillones cortan."],
+    ["Si hay que salir", "Por la playa da Xunqueira o por la playa de Meira. La ambulancia llega por Meira hasta las escaleras y, en el otro extremo, hasta la estatua do Fisgón."],
+    ["Consejo", "Contacta con gente de la zona: hay nadadores todo el año."],
+    ["Agua", "Verano 16–21 °C; otoño ~15 °C; invierno no baja de 11 °C; primavera 14–16 °C (medida con reloj). Niebla poco frecuente, a veces en entretiempo."]
+  ] },
   "Corrubedo": { titulo: "🧭 Rutas VANESA · Corrubedo", por: "Aportadas por Vane86 (C.N. Vigo Rías Baixas). Revisadas por VIXÍA.", partes: [
     ["Entrada", "Playa de la Robeira, junto al puerto. En invierno se aparca a unos 50 m; en verano, a unos 400 m (no se puede entrar en la zona portuaria). Duchas y bar cerca. Buena cobertura."],
     ["Ruta 1 · con tráfico de barcos (~900 m)", "Desde la Robeira, rodear la masa de embarcaciones en forma de C y parar a la altura de «La Farola» del murallón: 450 m ida y 450 m vuelta (con marea alta)."],
@@ -1358,6 +1368,8 @@ const PUNTOS = { "O Vao (Vigo)": [42.199, -8.800], "Moaña": [42.270, -8.735], "
   "Ancoradouro (Bueu)": [42.336, -8.827], "Ría de Aldán": [42.290, -8.823], "Ribeira": [42.550, -8.980],
   "Praia América": [42.130, -8.825], "O Grove": [42.500, -8.860], "Illas Cíes": [42.225, -8.895],
   "Corrubedo": [42.567, -9.066] };
+// direcciones con las que NO se nada, según las fichas de zona de los colaboradores
+const VIENTO_MALO = { "Moaña": ["S", "SO"], "Corrubedo": ["N", "NE", "O", "NO"] };
 const FRANJAS = { m: [8, 14, "por la mañana"], t: [14, 20, "por la tarde"] };
 const TORMENTA = ["STORMS", "STORM_THEN_CLOUDY", "RAIN_HAIL"], NIEBLA = ["FOG", "FOG_BANK", "MIST"];
 const LLUVIA = ["RAIN", "SHOWERS", "OVERCAST_AND_SHOWERS", "DRIZZLE", "WEAK_RAIN", "WEAK_SHOWERS"];
@@ -1420,7 +1432,9 @@ function lectura(z) {
   partes.push(hayTormenta ? "⛈ tormenta" : hayNiebla ? "🌫 niebla" : hayLluvia ? "🌧 lluvia" + (lluvia >= 0.5 ? " (" + num(lluvia, 1) + " mm)" : "") : "sin niebla ni lluvia");
   // veredicto: criterio propio y orientativo
   let nivel = "verde", txt = "Buenas condiciones previstas " + nombreFranja + ".";
-  if (vmax != null && vmax >= 20 || omax != null && omax >= 0.8 || hayNiebla || hayLluvia) { nivel = "ambar"; txt = "Precaución " + nombreFranja + ": " + [vmax >= 20 && "viento", omax >= 0.8 && "mar", hayNiebla && "niebla (no te verán los barcos)", hayLluvia && "lluvia"].filter(Boolean).join(", ") + ". Nada acompañado y cerca de la orilla."; }
+  // vientos que, según los nadadores de la zona, la dejan desprotegida (fichas de zona)
+  const malos = (VIENTO_MALO[z.zona] || []), dirMala = vs.some(x => x.d != null && x.v >= 12 && malos.includes(rumbo(x.d)));
+  if (vmax != null && vmax >= 20 || omax != null && omax >= 0.8 || hayNiebla || hayLluvia || dirMala) { nivel = "ambar"; txt = "Precaución " + nombreFranja + ": " + [vmax >= 20 && "viento", dirMala && vmax < 20 && "viento de " + malos.join("/") + ", que en esta zona entra de frente", omax >= 0.8 && "mar", hayNiebla && "niebla (no te verán los barcos)", hayLluvia && "lluvia"].filter(Boolean).join(", ") + ". Nada acompañado y cerca de la orilla."; }
   if (hayTormenta || vmax != null && vmax >= 29 || omax != null && omax >= 1.5) { nivel = "rojo"; txt = "No recomendable " + nombreFranja + ": " + [hayTormenta && "tormenta", vmax >= 29 && "viento fuerte", omax >= 1.5 && "mar alta"].filter(Boolean).join(", ") + "."; }
   return { l1, l2: partes.join(" · ") + ".", nivel, txt };
 }
