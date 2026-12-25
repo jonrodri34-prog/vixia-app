@@ -236,6 +236,12 @@
   .kFila b { font-family:Oswald, system-ui, sans-serif; color:var(--navy); min-width:28px; }
   .kFila select { min-height:44px; font:600 .95rem Barlow, system-ui, sans-serif; color:var(--navy); background:#fff; border:2px solid #c8d6e0; border-radius:10px; padding:0 6px; width:100%; }
   .kCab small { font-size:.75rem; color:#4a5a66; line-height:1.2; }
+  .kNota { display:flex; gap:6px; margin-top:10px; }
+  .kNota input { flex:1; min-width:0; min-height:44px; font:600 .95rem Barlow, system-ui, sans-serif; color:var(--navy); border:2px solid #c8d6e0; border-radius:10px; padding:0 10px; }
+  .kNota button { width:auto; min-height:44px; padding:0 14px; font-size:.9rem; background:var(--navy); color:#fff; }
+  .kLog { list-style:none; margin:8px 0 0; padding:0; font-size:.88rem; color:#14212b; }
+  .kLog li { padding:4px 0; border-bottom:1px solid #e3ebf1; }
+  .kLog li b { font-family:Oswald, system-ui, sans-serif; color:var(--teal); margin-right:6px; }
   .kAvit.prepara { background:#e8ff1a; color:#0f2540; }
   .kTipos { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
   .kTipos button { width:auto; min-height:36px; padding:4px 10px; font-size:.82rem; text-transform:none; letter-spacing:0; background:#fff; color:var(--navy); border:1px solid #c8d6e0; border-radius:999px; }
@@ -383,6 +389,7 @@
       <label class="campo">Kayakista<input id="kKayakista" maxlength="30" placeholder="Tu nombre"></label>
       <label class="campo">¿Cuántos avituallamientos vais a hacer?
         <select id="kNum" class="kSel"></select></label>
+      <p class="hora" style="margin-top:-6px">Para cada uno eliges a qué minuto va y qué toma el nadador.</p>
       <div id="kPlan"></div>
       <p class="hora" id="kPlanTotal"></p>
       <button class="teal" id="kEmpezar" type="button" data-goatcounter-click="clic-kayak-empezar">Empezar travesía</button>
@@ -405,6 +412,8 @@
         </ol>
         <p class="nota">Orientativo. Practicad el agarre antes de necesitarlo.</p>
       </div>
+      <div class="kNota"><input id="kTexto" maxlength="80" placeholder="Otro apunte (p. ej. «corriente en contra»)" aria-label="Otro apunte"><button type="button" id="kApuntar">Apuntar</button></div>
+      <ul class="kLog" id="kLog"></ul>
       <p class="hora" id="kUltimo" aria-live="polite"></p>
       <button class="teal" id="kTerminar" type="button">Terminar travesía</button>
     </div>
@@ -1455,6 +1464,7 @@ async function pantallaEncendida(si) {
 
 // ---- plan antes de salir ----
 let plan = [];
+plan = [{ min: 30, tipo: "Líquido" }, { min: 30, tipo: "Líquido" }];   // propuesta inicial: se cambia con el desplegable
 try { const g = JSON.parse(localStorage.getItem(CLAVE_PLAN) || "null"); if (g) { plan = g.plan || []; $("kNadador").value = g.nadador || ""; $("kKayakista").value = g.kayakista || ""; } } catch (e) {}
 $("kNum").replaceChildren(...Array.from({ length: 13 }, (_, n) => opcion(n, n === 0 ? "Ninguno" : n, n === plan.length)));
 function guardarPlan() { try { localStorage.setItem(CLAVE_PLAN, JSON.stringify({ plan, nadador: $("kNadador").value.trim(), kayakista: $("kKayakista").value.trim() })); } catch (e) {} }
@@ -1531,7 +1541,9 @@ function pintar() {
     const malos = t.notas.filter(n => n.nivel === 2 && Date.now() - n.h < 30 * 60000);
     $("kAyuda").hidden = !malos.length && !t.ayuda;
     const u = t.notas[t.notas.length - 1], n = t.avit.length;
-    $("kUltimo").textContent = [u ? "Último apunte: " + u.txt + " a las " + hora(u.h) : "", n ? n + " avituallamiento" + (n > 1 ? "s" : "") + " hecho" + (n > 1 ? "s" : "") : ""].filter(Boolean).join(" · ");
+    $("kUltimo").hidden = true; $("kUltimo").textContent = [u ? "Último apunte: " + u.txt + " a las " + hora(u.h) : "", n ? n + " avituallamiento" + (n > 1 ? "s" : "") + " hecho" + (n > 1 ? "s" : "") : ""].filter(Boolean).join(" · ");
+    const log = [...t.notas.map(x => ({ h: x.h, txt: x.txt })), ...t.avit.map((x, k) => ({ h: x.h, txt: "Avituallamiento " + (k + 1) + " · " + x.tipo.toLowerCase() }))].sort((a, b) => b.h - a.h);
+    $("kLog").replaceChildren(...log.map(x => { const li = document.createElement("li"); const b = document.createElement("b"); b.textContent = "min " + Math.round((x.h - t.inicio) / 60000); li.append(b, x.txt); return li; }));
     pintarTipos(); tic();
   }
   if (t && t.fin) $("kResumen").textContent = resumen();
@@ -1557,6 +1569,8 @@ $("kEmpezar").onclick = () => {
   avisos = {}; guardar(); pantallaEncendida(true); pintar();
   try { new (window.AudioContext || window.webkitAudioContext)().resume(); } catch (e) {}   // desbloquea el sonido con este toque
 };
+$("kApuntar").onclick = () => { const v = $("kTexto").value.trim(); if (!v || !t) return; t.notas.push({ txt: v, nivel: 0, h: Date.now() }); $("kTexto").value = ""; guardar(); pintar(); };
+$("kTexto").addEventListener("keydown", e => { if (e.key === "Enter") $("kApuntar").onclick(); });
 $("kAvit").onclick = () => { t.avit.push({ h: Date.now(), tipo: tipoElegido || "Líquido" }); guardar(); pintar(); if (navigator.vibrate) navigator.vibrate(60); };
 $("kTerminar").onclick = () => { if (!confirm("¿Terminar la travesía?")) return; t.fin = Date.now(); guardar(); pantallaEncendida(false); pintar(); };
 $("kCompartir").onclick = async () => {
