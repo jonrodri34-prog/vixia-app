@@ -212,6 +212,25 @@
   .prev svg { width:100%; height:auto; display:block; margin-top:6px; }
   .prev .windy { margin-top:10px; background:transparent; color:var(--teal); border:2px solid var(--teal); }
   .prev iframe { width:100%; height:340px; border:0; border-radius:12px; margin-top:8px; }
+  /* Modo Acompaño (kayak) */
+  #kayak h3 { margin:14px 0 8px; font:700 1rem Oswald, system-ui, sans-serif; text-transform:uppercase; color:var(--navy); }
+  .kChequeo { margin:0 0 12px; background:var(--hielo); border-radius:12px; padding:10px 12px; }
+  .kChequeo summary { cursor:pointer; font-weight:700; color:var(--teal); }
+  .kChequeo ul { margin:8px 0 0; }
+  .kCrono { text-align:center; margin:4px 0 8px; }
+  .kCrono .cifra { display:block; font-size:3rem; line-height:1; color:var(--navy); }
+  .kCrono small { color:#4a5a66; }
+  .kAvit { text-align:center; font-weight:700; border-radius:12px; padding:10px; margin-bottom:8px; background:var(--hielo); color:var(--navy); }
+  .kAvit.toca { background:var(--naranja); color:#fff; animation:kLatido 1s ease-in-out infinite alternate; }
+  @keyframes kLatido { from { transform:scale(1); } to { transform:scale(1.03); } }
+  .kEstados { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
+  .kEstados button { min-height:44px; padding:6px 4px; font-size:.85rem; text-transform:none; letter-spacing:0; background:#fff; color:var(--navy); border:2px solid #c8d6e0; border-radius:10px; }
+  .kEstados button.malo { border-color:#f3b7b7; }
+  .kEstados button:active { background:var(--hielo); }
+  .kAyuda { background:#fde8e8; border-left:5px solid #d62828; border-radius:10px; padding:10px 12px; margin-top:10px; }
+  .kAyuda ol { margin:6px 0 0; padding-left:20px; } .kAyuda li { margin-bottom:4px; }
+  #kTerminar, #kCompartir { margin-top:12px; }
+  .kOtra { color:var(--teal); border-color:var(--teal); }
   /* columna derecha «Si algo va mal» */
   .llamar { display:flex; align-items:center; gap:12px; text-decoration:none; border-radius:12px; padding:10px 12px; margin-top:10px; color:#fff; }
   .llamar b { display:block; font:700 1.5rem/1 Oswald, system-ui, sans-serif; letter-spacing:.02em; }
@@ -339,21 +358,52 @@
    </div>
   </aside>
   <section class="tarjeta" id="kayak">
-    <h2>Kayak acompañante</h2>
-    <span class="etiqueta">En desarrollo</span>
-    <p>Quien acompaña en kayak también forma parte de VIXÍA. Esto es lo que estamos preparando:</p>
-    <h3>Avisos del nadador</h3>
+    <h2>Kayak acompañante · modo Acompaño</h2>
+    <p>Para quien acompaña en kayak: lleva el tiempo, recuerda los avituallamientos y apunta cómo va el nadador. Todo se queda en este móvil.</p>
+    <details class="kChequeo">
+      <summary>Antes de salir: lista rápida</summary>
+      <ul class="lista">
+        <li>Habéis acordado las señales: <b>brazo en alto = necesito ayuda</b>; mano en la cabeza = estoy bien.</li>
+        <li>Lado por el que irás (el que respira el nadador) y distancia: unos metros, sin cruzarte delante.</li>
+        <li>Comida y bebida del nadador a mano, silbato, móvil en funda estanca y un flotador o cabo.</li>
+        <li>Ficha de «Quién va hoy» enviada a alguien en tierra.</li>
+      </ul>
+    </details>
+    <div id="kParado">
+      <label class="campo">Avituallamiento cada <small>(minutos)</small><input type="number" id="kCada" min="5" max="90" step="5" value="30" inputmode="numeric"></label>
+      <button class="teal" id="kEmpezar" type="button" data-goatcounter-click="clic-kayak-empezar">Empezar travesía</button>
+    </div>
+    <div id="kMarcha" hidden>
+      <div class="kCrono"><span class="cifra" id="kTiempo">0:00</span><small>en el agua</small></div>
+      <div class="kAvit" id="kAvitCaja"><span id="kProx">Próximo avituallamiento en 30 min</span></div>
+      <button class="naranja" id="kAvit" type="button">✓ Avituallamiento hecho</button>
+      <h3>¿Cómo va el nadador?</h3>
+      <div class="kEstados" id="kEstados"></div>
+      <div class="kAyuda" id="kAyuda" hidden>
+        <b>Si el nadador tiene problemas</b>
+        <ol>
+          <li>Acércate de frente o de lado, despacio, sin golpearle con la pala.</li>
+          <li>Que se agarre a la <b>proa o a la popa</b>, no al costado: así no vuelcas.</li>
+          <li>Háblale y mira si responde con claridad. Si tiembla mucho o está confuso, se acabó la travesía.</li>
+          <li>Llevadlo a la orilla más cercana, aunque no sea la de salida.</li>
+          <li>Si no puede seguir o no responde: <a href="tel:112">112</a> o canal 16 de VHF.</li>
+        </ol>
+        <p class="nota">Orientativo. Practicad el agarre antes de necesitarlo.</p>
+      </div>
+      <p class="hora" id="kUltimo" aria-live="polite"></p>
+      <button class="teal" id="kTerminar" type="button">Terminar travesía</button>
+    </div>
+    <div id="kFin" hidden>
+      <div class="ficha" id="kResumen"></div>
+      <button class="naranja" id="kCompartir" type="button">Compartir resumen</button>
+      <button class="secundario kOtra" id="kOtra" type="button">Nueva travesía</button>
+    </div>
+    <p class="nota" id="kNotaPantalla">Deja la pantalla encendida: si el móvil se bloquea, el aviso puede no sonar. Mira también la hora tú.</p>
+    <h3>Próximamente</h3>
     <ul class="lista">
-      <li>SOS y límite de tiempo o distancia, con <b>sonido</b> para no depender de mirar la pantalla.</li>
-      <li>Aviso si se pierde la señal de la boya.</li>
+      <li><span class="etiqueta">En desarrollo</span> SOS y límites de la boya con <b>sonido</b>, y aviso si se pierde la señal.</li>
+      <li><span class="etiqueta">En desarrollo</span> Tu palada: cadencia y metros por palada con el sensor en el centro de la pala.</li>
     </ul>
-    <h3>Tu palada</h3>
-    <ul class="lista">
-      <li>Cadencia y metros por palada.</li>
-      <li>Equilibrio entre izquierda y derecha.</li>
-      <li>Sensor pequeño en el centro de la pala, para no desequilibrarla.</li>
-    </ul>
-    <p class="nota">Todavía no funciona. Si nadie va en kayak, el receptor de avisos lo podrá llevar quien vigila desde tierra.</p>
   </section>
 
   <section class="tarjeta">
@@ -1359,6 +1409,85 @@ async function cargarPrev() {
 }
 cargarPrev();
 setInterval(cargarPrev, 60 * 60000);
+}
+</script>
+<script>
+// Modo Acompaño: cronómetro, avituallamientos con aviso, estado del nadador y resumen. Solo en este móvil (localStorage).
+{
+const $ = id => document.getElementById(id);
+const CLAVE = "vixia_acompano";
+const ESTADOS = [["Bien", 0], ["Frío", 1], ["Cansado", 1], ["Calambre", 1], ["Se para", 2], ["Desorientado", 2]];
+let t = null, reloj = 0, avisado = false, cerrojo = null;
+const guardar = () => { try { localStorage.setItem(CLAVE, JSON.stringify(t)); } catch (e) {} };
+const mm = ms => { const m = Math.floor(ms / 60000), s = Math.floor(ms / 1000) % 60; return m >= 60 ? Math.floor(m / 60) + " h " + String(m % 60).padStart(2, "0") + " min" : m + ":" + String(s).padStart(2, "0"); };
+const hora = x => new Date(x).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
+function pitar() {
+  try {
+    const ac = new (window.AudioContext || window.webkitAudioContext)();
+    [0, .35, .7].forEach(d => { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = 1800; o.connect(g); g.connect(ac.destination);
+      g.gain.setValueAtTime(.0001, ac.currentTime + d); g.gain.exponentialRampToValueAtTime(.6, ac.currentTime + d + .02); g.gain.exponentialRampToValueAtTime(.0001, ac.currentTime + d + .25);
+      o.start(ac.currentTime + d); o.stop(ac.currentTime + d + .3); });
+  } catch (e) {}
+  if (navigator.vibrate) navigator.vibrate([300, 150, 300, 150, 300]);
+}
+async function pantallaEncendida(si) {
+  try { if (si && navigator.wakeLock && !cerrojo) { cerrojo = await navigator.wakeLock.request("screen"); cerrojo.addEventListener("release", () => cerrojo = null); } if (!si && cerrojo) { await cerrojo.release(); cerrojo = null; } } catch (e) {}
+}
+function tic() {
+  if (!t || t.fin) return;
+  const ahora = Date.now();
+  $("kTiempo").textContent = mm(ahora - t.inicio);
+  const ult = t.avit.length ? t.avit[t.avit.length - 1] : t.inicio, prox = ult + t.cada * 60000, falta = prox - ahora;
+  const toca = falta <= 0;
+  $("kAvitCaja").classList.toggle("toca", toca);
+  $("kProx").textContent = toca ? "¡Toca avituallamiento! (hace " + mm(-falta) + ")" : "Próximo avituallamiento en " + mm(falta) + " (" + hora(prox) + ")";
+  if (toca && !avisado) { avisado = true; pitar(); }
+  if (toca && avisado && Math.floor(-falta / 60000) > 0 && Math.floor(-falta / 1000) % 60 === 0) pitar();   // recuerda cada minuto
+}
+function pintar() {
+  $("kParado").hidden = !!t; $("kMarcha").hidden = !t || !!t.fin; $("kFin").hidden = !t || !t.fin;
+  if (t && !t.fin) {
+    const malos = t.notas.filter(n => n.nivel === 2 && Date.now() - n.h < 30 * 60000);
+    $("kAyuda").hidden = !malos.length && !t.ayuda;
+    const u = t.notas[t.notas.length - 1];
+    $("kUltimo").textContent = u ? "Último apunte: " + u.txt + " a las " + hora(u.h) + (t.avit.length ? " · " + t.avit.length + " avituallamiento" + (t.avit.length > 1 ? "s" : "") : "") : (t.avit.length ? t.avit.length + " avituallamiento" + (t.avit.length > 1 ? "s" : "") : "");
+    tic();
+  }
+  if (t && t.fin) $("kResumen").textContent = resumen();
+}
+function resumen() {
+  const dur = t.fin - t.inicio, lineas = ["🛶 Travesía acompañada en kayak (VIXÍA)", "Entrada " + hora(t.inicio) + " · salida " + hora(t.fin) + " · " + mm(dur)];
+  if (t.avit.length) {
+    const marcas = [t.inicio, ...t.avit], gaps = t.avit.map((a, k) => Math.round((a - marcas[k]) / 60000));
+    lineas.push("Avituallamientos: " + t.avit.length + " (" + t.avit.map(hora).join(", ") + "), cada " + Math.round(gaps.reduce((a, b) => a + b, 0) / gaps.length) + " min de media");
+  } else lineas.push("Avituallamientos: ninguno");
+  if (t.notas.length) lineas.push("Cómo iba: " + t.notas.map(n => n.txt.toLowerCase() + " (min " + Math.round((n.h - t.inicio) / 60000) + ")").join(", "));
+  return lineas.join("\n");
+}
+$("kEstados").replaceChildren(...ESTADOS.map(([txt, nivel]) => {
+  const b = document.createElement("button"); b.type = "button"; b.textContent = txt; if (nivel) b.className = "malo";
+  b.onclick = () => { t.notas.push({ txt, nivel, h: Date.now() }); if (nivel === 2) t.ayuda = true; if (txt === "Bien") t.ayuda = false; guardar(); pintar(); if (navigator.vibrate) navigator.vibrate(60); };
+  return b;
+}));
+$("kEmpezar").onclick = () => {
+  const cada = Math.min(90, Math.max(5, parseInt($("kCada").value, 10) || 30));
+  t = { inicio: Date.now(), cada, avit: [], notas: [], ayuda: false, fin: null }; avisado = false;
+  guardar(); pantallaEncendida(true); pintar();
+  try { new (window.AudioContext || window.webkitAudioContext)().resume(); } catch (e) {}   // desbloquea el sonido con este toque
+};
+$("kAvit").onclick = () => { t.avit.push(Date.now()); avisado = false; guardar(); pintar(); if (navigator.vibrate) navigator.vibrate(60); };
+$("kTerminar").onclick = () => { if (!confirm("¿Terminar la travesía?")) return; t.fin = Date.now(); guardar(); pantallaEncendida(false); pintar(); };
+$("kCompartir").onclick = async () => {
+  const texto = resumen();
+  try { if (navigator.share) { await navigator.share({ text: texto }); return; } } catch (e) { return; }
+  try { await navigator.clipboard.writeText(texto); $("kCompartir").textContent = "Copiado ✓"; setTimeout(() => $("kCompartir").textContent = "Compartir resumen", 2000); } catch (e) {}
+};
+$("kOtra").onclick = () => { t = null; try { localStorage.removeItem(CLAVE); } catch (e) {} pintar(); };
+try { t = JSON.parse(localStorage.getItem(CLAVE) || "null"); } catch (e) { t = null; }
+if (t && !t.fin) pantallaEncendida(true);
+document.addEventListener("visibilitychange", () => { if (!document.hidden && t && !t.fin) { pantallaEncendida(true); pintar(); } });
+pintar();
+reloj = setInterval(tic, 1000);
 }
 </script>
 <dialog class="anim-dlg" id="dlgAnim" aria-labelledby="dlgAnimTit">
