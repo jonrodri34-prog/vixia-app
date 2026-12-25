@@ -244,6 +244,13 @@
   .kLog { list-style:none; margin:8px 0 0; padding:0; font-size:.88rem; color:#14212b; }
   .kLog li { padding:4px 0; border-bottom:1px solid #e3ebf1; }
   .kLog li b { font-family:Oswald, system-ui, sans-serif; color:var(--teal); margin-right:6px; }
+  .kObs { background:#fff; border:2px solid var(--teal2); border-radius:12px; padding:10px 12px; margin-top:10px; }
+  .kObs > b { font-family:Oswald, system-ui, sans-serif; text-transform:uppercase; color:var(--navy); }
+  .kObsFila { margin:6px 0; } .kObsFila > span { display:block; font-size:.85rem; font-weight:700; color:#4a5a66; margin-bottom:3px; }
+  .kObsFila .kTipos { margin-top:0; }
+  .kObsFila button.rojo[aria-pressed=true] { background:#d62828; border-color:#d62828; }
+  .kObsAviso { background:#fde8e8; border-left:5px solid #d62828; border-radius:8px; padding:8px 10px; font-weight:600; font-size:.9rem; }
+  #kObsListo { margin-top:6px; }
   .kAvit.prepara { background:#e8ff1a; color:#0f2540; }
   .kTipos { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
   .kTipos button { width:auto; min-height:36px; padding:4px 10px; font-size:.82rem; text-transform:none; letter-spacing:0; background:#fff; color:var(--navy); border:1px solid #c8d6e0; border-radius:999px; }
@@ -401,6 +408,13 @@
       <div class="kAvit" id="kAvitCaja"><span id="kProx">Próximo avituallamiento en 30 min</span></div>
       <button class="naranja" id="kAvit" type="button">✓ Avituallamiento hecho</button>
       <div class="kTipos" id="kTipos" hidden></div>
+      <div class="kObs" id="kObs" hidden>
+        <b id="kObsTit">Observa al nadador</b>
+        <p class="hora" style="margin:2px 0 6px">Mientras toma: un toque por fila. Se guarda solo.</p>
+        <div id="kObsFilas"></div>
+        <p class="kObsAviso" id="kObsAviso" hidden></p>
+        <button class="teal" id="kObsListo" type="button">Listo, seguimos</button>
+      </div>
       <h3>¿Cómo va el nadador?</h3>
       <div class="kEstados" id="kEstados"></div>
       <div class="kAyuda" id="kAyuda" hidden>
@@ -1546,11 +1560,17 @@ function pintar() {
     $("kAyuda").hidden = !malos.length && !t.ayuda;
     const u = t.notas[t.notas.length - 1], n = t.avit.length;
     $("kUltimo").hidden = true; $("kUltimo").textContent = [u ? "Último apunte: " + u.txt + " a las " + hora(u.h) : "", n ? n + " avituallamiento" + (n > 1 ? "s" : "") + " hecho" + (n > 1 ? "s" : "") : ""].filter(Boolean).join(" · ");
-    const log = [...t.notas.map(x => ({ h: x.h, txt: x.txt })), ...t.avit.map((x, k) => ({ h: x.h, txt: "Avituallamiento " + (k + 1) + " · " + texto(x.tipos).toLowerCase() }))].sort((a, b) => b.h - a.h);
-    $("kLog").replaceChildren(...log.map(x => { const li = document.createElement("li"); const b = document.createElement("b"); b.textContent = "min " + Math.round((x.h - t.inicio) / 60000); li.append(b, x.txt); return li; }));
+    pintarLog();
     pintarTipos(); tic();
   }
   if (t && t.fin) $("kResumen").textContent = resumen();
+}
+function pintarLog() {
+  if (!t) return;
+  const log = [...t.notas.map(x => ({ h: x.h, txt: x.txt })), ...t.avit.map((x, k) => ({ h: x.h, txt: "Avituallamiento " + (k + 1) + " · " + texto(x.tipos).toLowerCase() + (textoObs(x.obs) ? " — " + textoObs(x.obs) : ""), k }))].sort((a, b) => b.h - a.h);
+  $("kLog").replaceChildren(...log.map(x => { const li = document.createElement("li"); const b = document.createElement("b"); b.textContent = "min " + Math.round((x.h - t.inicio) / 60000); li.append(b, x.txt);
+    if (x.k !== undefined) { li.style.cursor = "pointer"; li.title = "Tocar para completar la observación"; li.onclick = () => abrirObs(x.k); }
+    return li; }));
 }
 function resumen() {
   const dur = t.fin - t.inicio, lineas = ["🛶 Travesía acompañada en kayak (VIXÍA)"];
@@ -1558,7 +1578,7 @@ function resumen() {
   lineas.push("Entrada " + hora(t.inicio) + " · salida " + hora(t.fin) + " · " + mm(dur));
   if (t.avit.length) {
     lineas.push("Avituallamientos: " + t.avit.length + (t.plan.length ? " de " + t.plan.length + " previstos" : ""));
-    t.avit.forEach((a, k) => lineas.push("  " + (k + 1) + ". " + hora(a.h) + " (min " + Math.round((a.h - t.inicio) / 60000) + ") · " + texto(a.tipos)));
+    t.avit.forEach((a, k) => lineas.push("  " + (k + 1) + ". " + hora(a.h) + " (min " + Math.round((a.h - t.inicio) / 60000) + ") · " + texto(a.tipos) + (textoObs(a.obs) ? "\n     " + textoObs(a.obs) : "")));
   } else lineas.push("Avituallamientos: ninguno" + (t.plan.length ? " (había " + t.plan.length + " previstos)" : ""));
   if (t.notas.length) lineas.push("Cómo iba: " + t.notas.map(n => n.txt.toLowerCase() + " (min " + Math.round((n.h - t.inicio) / 60000) + ")").join(", "));
   return lineas.join("\n");
@@ -1573,9 +1593,44 @@ $("kEmpezar").onclick = () => {
   avisos = {}; guardar(); pantallaEncendida(true); pintar();
   try { new (window.AudioContext || window.webkitAudioContext)().resume(); } catch (e) {}   // desbloquea el sonido con este toque
 };
+// ficha de observación en cada avituallamiento (escalas sencillas; el temblor, adaptado de BSAS 0–3)
+const OBS = [
+  ["habla", "¿Habla con claridad?", [["Sí", 0], ["Lento", 1], ["Confuso", 2]]],
+  ["temblor", "Temblor", [["0 · Nada", 0], ["1 · Leve", 0], ["2 · Claro", 1], ["3 · Fuerte", 2]]],
+  ["manos", "Manos al coger el bote", [["Bien", 0], ["Torpes", 1], ["No puede", 2]]],
+  ["piel", "Labios y cara", [["Normal", 0], ["Pálido", 1], ["Morado", 2]]],
+  ["dice", "Qué dice que siente", [["Bien", 0], ["Frío", 1], ["Mucho frío", 2], ["Cansado", 1], ["Dolor", 1]]],
+  ["animo", "Ánimo", [["Con ganas", 0], ["Normal", 0], ["Quiere salir", 2]]],
+];
+let obsK = -1;
+function abrirObs(k) {
+  obsK = k; const a = t.avit[k]; a.obs = a.obs || {};
+  $("kObsTit").textContent = "Observa al nadador · avituallamiento " + (k + 1);
+  $("kObsFilas").replaceChildren(...OBS.map(([id, txt, ops]) => {
+    const f = document.createElement("div"); f.className = "kObsFila";
+    const e = document.createElement("span"); e.textContent = txt;
+    const c = document.createElement("div"); c.className = "kTipos";
+    c.append(...ops.map(([o, nivel]) => { const b = document.createElement("button"); b.type = "button"; b.textContent = o; if (nivel === 2) b.className = "rojo";
+      b.setAttribute("aria-pressed", a.obs[id] === o);
+      b.onclick = () => { a.obs[id] = a.obs[id] === o ? undefined : o; [...c.children].forEach(x => x.setAttribute("aria-pressed", a.obs[id] === x.textContent)); guardar(); avisoObs(); pintarLog(); };
+      return b; }));
+    f.append(e, c); return f;
+  }));
+  $("kObs").hidden = false; avisoObs();
+  $("kObs").scrollIntoView({ block: "nearest", behavior: "smooth" });
+}
+function nivelObs(o) { let n = 0; OBS.forEach(([id, , ops]) => { const x = ops.find(p => p[0] === (o || {})[id]); if (x) n = Math.max(n, x[1]); }); return n; }
+function avisoObs() {
+  const n = nivelObs(t.avit[obsK] && t.avit[obsK].obs);
+  $("kObsAviso").hidden = n === 0;
+  $("kObsAviso").textContent = n === 2 ? "⚠ Señal de alarma: valorad terminar la travesía ya y llevadle a la orilla más cercana. Si no responde con claridad: 112." : "Vigílalo de cerca: mira si empeora en el próximo avituallamiento o antes.";
+  if (n === 2) { t.ayuda = true; guardar(); $("kAyuda").hidden = false; }
+}
+const textoObs = o => OBS.map(([id, txt]) => o && o[id] ? txt.replace("¿Habla con claridad?", "habla").replace("Manos al coger el bote", "manos").replace("Labios y cara", "labios").replace("Qué dice que siente", "dice").toLowerCase() + ": " + o[id].toLowerCase() : "").filter(Boolean).join(", ");
+$("kObsListo").onclick = () => { $("kObs").hidden = true; obsK = -1; };
 $("kApuntar").onclick = () => { const v = $("kTexto").value.trim(); if (!v || !t) return; t.notas.push({ txt: v, nivel: 0, h: Date.now() }); $("kTexto").value = ""; guardar(); pintar(); };
 $("kTexto").addEventListener("keydown", e => { if (e.key === "Enter") $("kApuntar").onclick(); });
-$("kAvit").onclick = () => { t.avit.push({ h: Date.now(), tipos: [...(tipoElegido || [])] }); guardar(); pintar(); if (navigator.vibrate) navigator.vibrate(60); };
+$("kAvit").onclick = () => { t.avit.push({ h: Date.now(), tipos: [...(tipoElegido || [])], obs: {} }); guardar(); pintar(); abrirObs(t.avit.length - 1); if (navigator.vibrate) navigator.vibrate(60); };
 $("kTerminar").onclick = () => { if (!confirm("¿Terminar la travesía?")) return; t.fin = Date.now(); guardar(); pantallaEncendida(false); pintar(); };
 $("kCompartir").onclick = async () => {
   const texto = resumen();
