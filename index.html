@@ -200,6 +200,8 @@
   .rutas { margin-top:12px; background:#f3f8fb; border-left:5px solid var(--teal2); border-radius:10px; padding:8px 12px; }
   .rutas summary { cursor:pointer; font:700 1rem Oswald, system-ui, sans-serif; text-transform:uppercase; color:var(--navy); }
   .rutas h4 { margin:10px 0 2px; font:700 .95rem Oswald, system-ui, sans-serif; color:var(--teal2); }
+  .rutasCab { margin:12px 0 0; font:700 1rem Oswald, system-ui, sans-serif; text-transform:uppercase; color:var(--navy); }
+  .rutasCab + .rutas, .rutas + .rutas { margin-top:6px; }
   .rutas .gpx { display:inline-block; margin:6px 0 4px; padding:8px 12px; border-radius:999px; background:var(--teal2); color:#fff; font:700 .9rem Oswald, system-ui, sans-serif; text-decoration:none; }
   .rutas p { margin:2px 0 6px; font-size:.92rem; } .rutas .por { font-size:.8rem; color:#4a5a66; }
   .prev { margin-top:14px; border-top:1px solid #e3ebf1; padding-top:12px; }
@@ -339,10 +341,7 @@
     </div>
     <p class="hora" id="mHora" aria-live="polite"></p>
     <p class="vieja" id="mVieja" hidden></p>
-    <details class="rutas" id="zRutas" hidden>
-      <summary id="zRutasTit">Rutas de la zona</summary>
-      <div id="zRutasCuerpo"></div>
-    </details>
+    <div id="zRutas" hidden></div>
     <div class="prev" id="prevision">
       <h3>Previsión para nadar</h3>
       <div class="prev-sel" id="pDias"></div>
@@ -1324,14 +1323,14 @@ pintarPerfiles();
 <script>
 // Rutas aportadas por colaboradores (fichas de zona revisadas)
 {
-const RUTAS = {
-  "Panxón": { titulo: "🧭 Travesía de Invierno Arroases do Val Miñor · Panxón", por: "Aportada por Jon. Revisada por VIXÍA.", gpx: "ruta_panxon.gpx", partes: [
+const RUTAS0 = {
+  "Panxón": [{ titulo: "🧭 Travesía de Invierno Arroases do Val Miñor · Panxón", por: "Aportada por Jon. Revisada por VIXÍA.", gpx: "rutas/panxon_arroases.gpx", partes: [
     ["Entrada y salida", "Rampa del puerto de Panxón, delante de la lonja y enfrente del restaurante El Refugio del Pescador. Ojo: la rampa resbala un poco."],
     ["Recorrido (~1500 m)", "Ida y vuelta hacia el sur, en paralelo a la costa: unos 700 m hasta el punto de giro y regreso a la rampa. Descarga el recorrido para llevarlo en el reloj."],
     ["Peligros", "Sin peligros destacables. Atención a la rampa al entrar y salir."],
     ["Agua", "En diciembre, unos 14 °C (medida con reloj)."]
-  ] },
-  "Moaña": { titulo: "🧭 Ruta Nadador do Fisgón · Moaña", por: "Aportada por Jon, 7 años nadando aquí. Revisada por VIXÍA.", partes: [
+  ] }],
+  "Moaña": [{ titulo: "🧭 Ruta Nadador do Fisgón · Moaña", por: "Aportada por Jon, 7 años nadando aquí. Revisada por VIXÍA.", partes: [
     ["Entrada", "Escaleras del Porto de Meira (42.2827, -8.7215). Se aparca a pie de las escaleras. Bar cerca; duchas en la playa en verano. Buena cobertura."],
     ["Ruta · escaleras ⇄ estatua do Fisgón (~2200 m)", "De las escaleras hasta la estatua do Fisgón y vuelta, en paralelo a la playa."],
     ["Para alargar (2500–3000 m)", "Desde el Fisgón hasta el puerto deportivo y vuelta."],
@@ -1340,8 +1339,8 @@ const RUTAS = {
     ["Si hay que salir", "Por la playa da Xunqueira o por la playa de Meira. La ambulancia llega por Meira hasta las escaleras y, en el otro extremo, hasta la estatua do Fisgón."],
     ["Consejo", "Contacta con gente de la zona: hay nadadores todo el año."],
     ["Agua", "Verano 16–21 °C; otoño ~15 °C; invierno no baja de 11 °C; primavera 14–16 °C (medida con reloj). Niebla poco frecuente, a veces en entretiempo."]
-  ] },
-  "Corrubedo": { titulo: "🧭 Rutas VANESA · Corrubedo", por: "Aportadas por Vane86 (C.N. Vigo Rías Baixas). Revisadas por VIXÍA.", partes: [
+  ] }],
+  "Corrubedo": [{ titulo: "🧭 Rutas VANESA · Corrubedo", por: "Aportadas por Vane86 (C.N. Vigo Rías Baixas). Revisadas por VIXÍA.", partes: [
     ["Entrada", "Playa de la Robeira, junto al puerto. En invierno se aparca a unos 50 m; en verano, a unos 400 m (no se puede entrar en la zona portuaria). Duchas y bar cerca. Buena cobertura."],
     ["Ruta 1 · con tráfico de barcos (~900 m)", "Desde la Robeira, rodear la masa de embarcaciones en forma de C y parar a la altura de «La Farola» del murallón: 450 m ida y 450 m vuelta (con marea alta)."],
     ["Ruta 2 · sin tráfico (~650 m)", "Salida y llegada en la Robeira, vuelta a las embarcaciones en sentido contrario a las agujas del reloj: así, si entra un barco al puerto, lo ves de frente."],
@@ -1350,17 +1349,35 @@ const RUTAS = {
     ["Si hay que salir", "Rocas donde no rompe el mar con salida a la calle, o la playa del lado opuesto (NE). La ambulancia llega al puerto y a la rampa de la playa. No hay socorristas."],
     ["Consejo", "No llevar NUNCA cascos de música y estar muy pendiente del ruido de cualquier motor."],
     ["Agua", "Verano 16–18 °C; invierno 10–13 °C (medida con reloj)."]
-  ] }
+  ] }],
 };
+const RUTAS1 = {
+  "Moaña": [{"titulo": "🧭 Meira ⇄ A Borna", "por": "Aportada por Jon. Revisada por VIXÍA.", "gpx": "rutas/moana_a_borna.gpx", "partes": [["Entrada", "Escaleras del Porto de Meira."], ["Recorrido (~5,1 km)", "Hacia el este, por la costa, hasta la playa de A Borna y vuelta."]]}, {"titulo": "🧭 Meira ⇄ Niño do Corvo", "por": "Aportada por Jon. Revisada por VIXÍA.", "gpx": "rutas/moana_nino_do_corvo.gpx", "partes": [["Entrada", "Escaleras del Porto de Meira."], ["Recorrido (~5,9 km)", "En dirección a Cangas, por la zona de Niño do Corvo, y vuelta (por confirmar el punto exacto)."], ["Agua", "En mayo, unos 20 °C (medida con reloj, un día concreto)."]]}, {"titulo": "🧭 Meira ⇄ nave de Fandicosta (Rande)", "por": "Aportada por Jon. Revisada por VIXÍA.", "gpx": "rutas/moana_rande.gpx", "partes": [["Entrada", "Escaleras del Porto de Meira."], ["Recorrido (~10,2 km)", "Hacia el este hasta la nave de Fandicosta, junto al puente de Rande, y vuelta. Travesía larga: solo con agua templada, acompañamiento y buena previsión."], ["Agua", "En junio, unos 19 °C (medida con reloj, un día concreto)."]]}, {"titulo": "🧭 Fisgón volviendo por las bateas", "por": "Aportada por Jon. Revisada por VIXÍA.", "gpx": "rutas/moana_fisgon_bateas.gpx", "partes": [["Entrada", "Escaleras del Porto de Meira."], ["Recorrido (~2,8 km)", "Hasta la estatua do Fisgón y regreso por fuera, por la zona de las bateas."], ["Ojo", "Cuidado con los barcos que trabajan en las bateas."], ["Agua", "En agosto, unos 19 °C (medida con reloj, un día concreto)."]]}, {"titulo": "🧭 Meira ⇄ dirección Cangas", "por": "Aportada por Jon. Revisada por VIXÍA.", "gpx": "rutas/moana_cangas.gpx", "partes": [["Entrada", "Escaleras del Porto de Meira."], ["Recorrido (~6,7 km)", "Hacia el oeste, en dirección a Cangas, y vuelta."], ["Agua", "En agosto, unos 17 °C (medida con reloj, un día concreto)."]]}, {"titulo": "🧭 O Con · larga", "por": "Aportada por Jon. Revisada por VIXÍA.", "gpx": "rutas/moana_con_largo.gpx", "partes": [["Entrada", "Playa de O Con (por confirmar)."], ["Recorrido (~5,8 km)", "Hacia el suroeste, en dirección a Cangas, y vuelta."], ["Agua", "En agosto, unos 21 °C (medida con reloj, un día concreto)."]]}, {"titulo": "🧭 O Con · corta", "por": "Aportada por Jon. Revisada por VIXÍA.", "gpx": "rutas/moana_con_corto.gpx", "partes": [["Entrada", "Playa de O Con (por confirmar)."], ["Recorrido (~1,4 km)", "Recorrido corto desde O Con."], ["Agua", "En agosto, unos 19 °C (medida con reloj, un día concreto)."]]}],
+  "Ría de Aldán": [{"titulo": "🧭 Aldán ⇄ Castiñeiras (enfrente de Ancoradouro)", "por": "Aportada por Jon. Revisada por VIXÍA.", "gpx": "rutas/aldan_castineiras.gpx", "partes": [["Entrada", "Porto de Aldán."], ["Recorrido (~4,5 km)", "Costa arriba hacia el noroeste, hacia la zona de Castiñeiras, enfrente de Ancoradouro, y vuelta (punto de giro por confirmar)."], ["Agua", "En junio, unos 19 °C (medida con reloj, un día concreto)."]]}, {"titulo": "🧭 Aldán ⇄ Ancoradouro", "por": "Aportada por Jon. Revisada por VIXÍA.", "gpx": "rutas/aldan_ancoradouro.gpx", "partes": [["Entrada", "Porto de Aldán."], ["Recorrido (~10,0 km)", "Hacia el norte hasta Ancoradouro y vuelta. Travesía larga: con acompañamiento."], ["Agua", "En septiembre, unos 21 °C (medida con reloj, un día concreto)."]]}],
+  "Ancoradouro (Bueu)": [{"titulo": "🧭 Ancoradouro → Cabo Udra → Mourisca", "por": "Aportada por Jon. Revisada por VIXÍA.", "gpx": "rutas/ancoradouro_cabo_udra.gpx", "partes": [["Entrada", "Playa de Ancoradouro."], ["Recorrido (~3,6 km)", "Se rodea Cabo Udra y se sale por la playa de Mourisca: de punto a punto, hay que dejar ropa o coche en la llegada."], ["Ojo", "Cabo Udra es costa expuesta: solo con mar en calma."], ["Agua", "En agosto, unos 18 °C (medida con reloj, un día concreto)."]]}],
+  "O Grove": [{"titulo": "🧭 Vuelta a A Toxa", "por": "Aportada por Jon. Revisada por VIXÍA.", "gpx": "rutas/grove_toxa.gpx", "partes": [["Entrada", "O Grove."], ["Recorrido (~6,0 km)", "Vuelta completa a la Illa de A Toxa."], ["Agua", "En agosto, unos 19 °C (medida con reloj, un día concreto)."]]}],
+  "Vilagarcía de Arousa": [{"titulo": "🧭 Travesía Daño Cerebral", "por": "Aportada por Jon. Revisada por VIXÍA.", "gpx": "rutas/arousa_dano_cerebral.gpx", "partes": [["Entrada", "Punto de salida de la travesía (por confirmar)."], ["Recorrido (~1,9 km)", "Recorrido de la travesía solidaria Daño Cerebral."], ["Agua", "En julio, unos 20 °C (medida con reloj, un día concreto)."]]}],
+  "Boiro": [{"titulo": "🧭 A Lombiña ⇄ A Pobra do Caramiñal", "por": "Aportada por Jon. Revisada por VIXÍA.", "gpx": "rutas/boiro_lombina_pobra.gpx", "partes": [["Entrada", "Playa da Lombiña."], ["Recorrido (~6,1 km)", "Desde A Lombiña hasta A Pobra do Caramiñal y vuelta."], ["Agua", "En julio, unos 22 °C (medida con reloj, un día concreto)."]]}],
+  "Ría de Muros e Noia": [{"titulo": "🧭 Travesía a nado Illa da Creba", "por": "Aportada por Jon. Revisada por VIXÍA.", "gpx": "rutas/muros_illa_da_creba.gpx", "partes": [["Entrada", "Punto de salida de la travesía (por confirmar)."], ["Recorrido (~4,3 km)", "Recorrido de la travesía a nado a la Illa da Creba."], ["Agua", "En agosto, unos 18 °C (medida con reloj, un día concreto)."]]}],
+  "A Illa de Arousa": [{"titulo": "🧭 A Illa de Arousa ⇄ Illa de Areoso", "por": "Aportada por Jon. Revisada por VIXÍA.", "gpx": "rutas/illa_areoso.gpx", "partes": [["Entrada", "A Illa de Arousa."], ["Recorrido (~3,5 km)", "Travesía desde A Illa de Arousa hasta la Illa de Areoso y vuelta."], ["Agua", "En octubre, unos 15 °C (medida con reloj, un día concreto)."]]}],
+  "Ribeira": [{"titulo": "🧭 Travesía a nado polo cáncer de Ribeira", "por": "Aportada por Jon. Revisada por VIXÍA.", "gpx": "rutas/ribeira_cancer.gpx", "partes": [["Entrada", "Salida de la travesía (por confirmar)."], ["Recorrido (~3,2 km)", "Recorrido de la travesía solidaria contra el cáncer, de punto a punto."], ["Agua", "En junio, unos 19 °C (medida con reloj, un día concreto)."]]}],
+};
+const RUTAS = {};
+[RUTAS0, RUTAS1].forEach(o => Object.entries(o).forEach(([z, v]) => { RUTAS[z] = (RUTAS[z] || []).concat(v); }));
+
 const $ = id => document.getElementById(id);
 function pintarRutas() {
-  const r = RUTAS[$("zona").value];
-  $("zRutas").hidden = !r;
-  if (!r) return;
-  $("zRutasTit").textContent = r.titulo;
-  $("zRutasCuerpo").replaceChildren(...r.partes.flatMap(([t, x]) => { const h = document.createElement("h4"); h.textContent = t; const p = document.createElement("p"); p.textContent = x; return [h, p]; }),
-    ...(r.gpx ? [Object.assign(document.createElement("a"), { className: "boton gpx", href: r.gpx, download: "", textContent: "⬇ Descargar recorrido (GPX) para el reloj" })] : []),
-    Object.assign(document.createElement("p"), { className: "por", textContent: r.por }));
+  const lista = RUTAS[$("zona").value] || [];
+  $("zRutas").hidden = !lista.length;
+  $("zRutas").replaceChildren(...(lista.length > 1 ? [Object.assign(document.createElement("p"), { className: "rutasCab", textContent: "🧭 " + lista.length + " rutas en esta zona: toca una para verla" })] : []),
+    ...lista.map(r => {
+      const d = document.createElement("details"); d.className = "rutas";
+      const s = document.createElement("summary"); s.textContent = lista.length > 1 ? r.titulo.replace("🧭 ", "") : r.titulo;
+      d.append(s, ...r.partes.flatMap(([t, x]) => { const h = document.createElement("h4"); h.textContent = t; const p = document.createElement("p"); p.textContent = x; return [h, p]; }),
+        ...(r.gpx ? [Object.assign(document.createElement("a"), { className: "gpx", href: r.gpx, download: "", textContent: "⬇ Descargar recorrido (GPX) para el reloj" })] : []),
+        Object.assign(document.createElement("p"), { className: "por", textContent: r.por }));
+      return d;
+    }));
 }
 $("zona").addEventListener("change", pintarRutas);
 new MutationObserver(pintarRutas).observe($("zona"), { childList: true });
@@ -1375,7 +1392,8 @@ const RUMBOS = ["N", "NE", "E", "SE", "S", "SO", "O", "NO"];
 const PUNTOS = { "O Vao (Vigo)": [42.199, -8.800], "Moaña": [42.270, -8.735], "Nerga (Cangas)": [42.252, -8.835],
   "Ancoradouro (Bueu)": [42.336, -8.827], "Ría de Aldán": [42.290, -8.823], "Ribeira": [42.550, -8.980],
   "Praia América": [42.130, -8.825], "O Grove": [42.500, -8.860], "Illas Cíes": [42.225, -8.895],
-  "Corrubedo": [42.567, -9.066], "Panxón": [42.139, -8.8235] };
+  "Corrubedo": [42.567, -9.066], "Panxón": [42.139, -8.8235],
+  "Vilagarcía de Arousa": [42.5873, -8.7952], "Boiro": [42.5956, -8.9206], "Ría de Muros e Noia": [42.7874, -8.9686], "A Illa de Arousa": [42.5435, -8.8932] };
 // direcciones con las que NO se nada, según las fichas de zona de los colaboradores
 const VIENTO_MALO = { "Moaña": ["S", "SO"], "Corrubedo": ["N", "NE", "O", "NO"] };
 const FRANJAS = { m: [8, 14, "por la mañana"], t: [14, 20, "por la tarde"] };

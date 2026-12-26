@@ -14,6 +14,10 @@ ZONAS = {
     "Illas Cíes": 10125,
     "Corrubedo": 10049,
     "Panxón": 10169,
+    "Vilagarcía de Arousa": 10085,
+    "Boiro": 10085,
+    "Ría de Muros e Noia": 10510,
+    "A Illa de Arousa": 10085,
 }
 
 ids = ",".join(str(i) for i in sorted(set(ZONAS.values())))

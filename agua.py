@@ -26,6 +26,10 @@ ZONAS = {
     "Illas Cíes": (-8.895, 42.225),
     "Corrubedo": (-9.066, 42.567),
     "Panxón": (-8.8235, 42.139),
+    "Vilagarcía de Arousa": (-8.7952, 42.5873),
+    "Boiro": (-8.9206, 42.5956),
+    "Ría de Muros e Noia": (-8.9686, 42.7874),
+    "A Illa de Arousa": (-8.8932, 42.5435),
 }
 
 
