@@ -298,7 +298,7 @@
   <div class="hero-txt">
     <div class="pill"><span class="punto" id="punto"></span><span id="txtEstado">Desconectada</span></div>
     <h1>VIXÍA · Nada en aguas abiertas con seguridad</h1>
-    <p>Ajusta los límites de tu sesión y envíalos a tu módulo VIXÍA por Bluetooth.</p>
+    <p>Ajusta los límites de tu sesión y envíalos a tu dispositivo VIXÍA por Bluetooth.</p>
     <button class="naranja" id="btnConectar" data-goatcounter-click="clic-conectar">Conectar con VIXÍA</button>
     <button class="secundario" id="btnComoFunciona" data-goatcounter-click="clic-asi-funciona" type="button" aria-haspopup="dialog">▶ Así funciona VIXÍA</button>
   </div>
@@ -449,13 +449,13 @@
     <p class="nota" id="kNotaPantalla">Deja la pantalla encendida: si el móvil se bloquea, el aviso puede no sonar. Mira también la hora tú.</p>
     <h3>Próximamente</h3>
     <ul class="lista">
-      <li><span class="etiqueta">En desarrollo</span> SOS y límites de la boya con <b>sonido</b>, y aviso si se pierde la señal.</li>
+      <li><span class="etiqueta">En desarrollo</span> SOS y límites del dispositivo con <b>sonido</b>, y aviso si se pierde la señal.</li>
       <li><span class="etiqueta">En desarrollo</span> Tu palada: cadencia y metros por palada con el sensor en el centro de la pala.</li>
     </ul>
   </section>
 
   <section class="tarjeta">
-    <h2>Lo que tiene guardado la boya</h2>
+    <h2>Lo que tiene guardado el dispositivo VIXÍA</h2>
     <div class="valores">
       <div><b class="cifra" id="vT">–</b><span>T máx (min)</span></div>
       <div><b class="cifra" id="vD">–</b><span>D máx (m)</span></div>
@@ -554,7 +554,7 @@
       </ul>
       <p>Los tiempos de la tabla y el paso de 5 minutos son márgenes prudentes de VIXÍA, no cifras de un estudio.</p>
     </details>
-    <p class="nota">De momento la boya no alarga los tiempos de la tabla: tu límite personal solo puede acortarlos.</p>
+    <p class="nota">De momento el dispositivo no alarga los tiempos de la tabla: tu límite personal solo puede acortarlos.</p>
     <p class="hora">Fuentes: <a href="https://pure.port.ac.uk/ws/portalfiles/portal/58597102/Cold_water_therapies_minimising_risks.pdf" target="_blank" rel="noopener">Universidad de Portsmouth</a>, <a href="https://www.outdoorswimmingsociety.com/risks-cold-water/" target="_blank" rel="noopener">Outdoor Swimming Society</a>, <a href="https://rnli.org/safety/choose-your-activity/open-water-swimming" target="_blank" rel="noopener">RNLI</a> (en inglés).</p>
   </section>
 
@@ -575,10 +575,10 @@
       <div class="ajuste-cab"><span>Distancia máxima</span><span class="cifra" id="lD">400 m</span></div>
       <input type="range" id="rD" min="100" max="3000" step="50" value="400" aria-label="Distancia máxima en metros">
     </div>
-    <p class="nota">La boya siempre aplica el menor entre tu tiempo personal y el máximo de la banda de temperatura del agua.</p>
+    <p class="nota">El dispositivo siempre aplica el menor entre tu tiempo personal y el máximo de la banda de temperatura del agua.</p>
     <p class="hora"><a href="#frio">Cómo elegir tu tiempo máximo</a></p>
     <br>
-    <button class="naranja" id="btnEnviar" disabled>Enviar a la boya</button>
+    <button class="naranja" id="btnEnviar" disabled>Enviar al dispositivo</button>
   </section>
 
   <section class="tarjeta">
@@ -587,7 +587,7 @@
       <button class="teal" id="btnInicio" disabled>Iniciar</button>
       <button class="navy" id="btnFin" disabled>Terminar</button>
     </div>
-    <p class="nota">Con la sesión iniciada la boya no acepta cambios de ajustes.</p>
+    <p class="nota">Con la sesión iniciada el dispositivo no acepta cambios de ajustes.</p>
   </section>
 
   <section class="tarjeta" id="sesion">
@@ -652,8 +652,8 @@
 <script>
 {
 const NUS = "6e400001-b5a3-f393-e0a9-e50e24dcca9e";
-const RX  = "6e400002-b5a3-f393-e0a9-e50e24dcca9e"; // móvil -> boya
-const TX  = "6e400003-b5a3-f393-e0a9-e50e24dcca9e"; // boya -> móvil
+const RX  = "6e400002-b5a3-f393-e0a9-e50e24dcca9e"; // móvil -> dispositivo
+const TX  = "6e400003-b5a3-f393-e0a9-e50e24dcca9e"; // dispositivo -> móvil
 
 let dispositivo = null, rx = null, buffer = "";
 const $ = id => document.getElementById(id);
@@ -662,8 +662,8 @@ function log(txt) { const l = $("log"); l.textContent += txt + "\n"; l.scrollTop
 
 function setConectada(on) {
   $("punto").classList.toggle("on", on);
-  $("txtEstado").textContent = on ? "Conectada a " + (dispositivo?.name || "boya") : "Desconectada";
-  $("btnConectar").textContent = on ? "Desconectar" : "Conectar con la boya";
+  $("txtEstado").textContent = on ? "Conectada a " + (dispositivo?.name || "VIXÍA") : "Desconectada";
+  $("btnConectar").textContent = on ? "Desconectar" : "Conectar con VIXÍA";
   ["btnEnviar", "btnInicio", "btnFin"].forEach(b => $(b).disabled = !on);
 }
 
@@ -693,7 +693,7 @@ async function enviar(orden) {
   const datos = new TextEncoder().encode(orden + "\n");
   if (rx.writeValueWithoutResponse) await rx.writeValueWithoutResponse(datos);
   else await rx.writeValue(datos);
-  await new Promise(r => setTimeout(r, 200)); // deja responder a la boya
+  await new Promise(r => setTimeout(r, 200)); // deja responder al dispositivo
 }
 
 async function conectar() {
@@ -952,15 +952,15 @@ function nombreDe(s) {
   try { return (JSON.parse(localStorage.getItem("fichas")) || {})[s.inicio.toLocaleDateString("sv-SE")]?.[s.nado ? "nado" : "kayak"] || ""; } catch (e) { return ""; }
 }
 const COLOR = { nado: "#007f9e", kayak: "#d9540b", tinta: "#14212b", eje: "#c3ced8" };
-// Bandas de la boya: desde, hasta, color, tiempo máximo (min)
+// Bandas del dispositivo: desde, hasta, color, tiempo máximo (min)
 const BANDAS = [[15, 60, "#e4f3f6", 60, "15 °C o más"], [10, 15, "#c3e1e8", 30, "10–15 °C"], [5, 10, "#93c3d0", 20, "5–10 °C"], [-10, 5, "#5f9db0", 15, "menos de 5 °C"]];
 
-// CSV de la boya (práctica 62): minuto,temp,tmax,estado,eventos
+// CSV del dispositivo (práctica 62): minuto,temp,tmax,estado,eventos
 function leerSonda(texto) {
   const filas = texto.split(/\r?\n/).map(l => l.split(",")).filter(f => f.length >= 4 && f.slice(0, 3).every(x => x.trim() !== "" && isFinite(x)))
     .map(f => ({ m: +f[0], temp: +f[1], tmax: +f[2] })).filter(f => f.m >= 0 && f.temp > -10 && f.temp < 60)
     .filter((f, i, todas) => i === 0 || f.m > todas[i - 1].m);
-  if (filas.length < 2) throw new Error("El CSV no parece un registro de la boya (minuto,temp,tmax,estado,eventos).");
+  if (filas.length < 2) throw new Error("El CSV no parece un registro del dispositivo VIXÍA (minuto,temp,tmax,estado,eventos).");
   return filas;
 }
 
@@ -1066,7 +1066,7 @@ function pintarTemperatura() {
   const vistas = BANDAS.filter(b => b[1] > y0 && b[0] < y1), marcasY = [], paso = y1 - y0 > 10 ? 5 : 2;
   for (let k = Math.ceil(y0 / paso) * paso; k <= y1; k += paso) marcasY.push(k);
   $("sAguaTxt").textContent = "Temperatura del agua (°C), según " + (sonda ? "la sonda" : "el reloj");
-  pintarLinea("gTemp", serie, { y0, y1, x1, color: "#0f2540", marcasY, titulo: "Temperatura del agua durante la sesión, sobre las bandas de la boya",
+  pintarLinea("gTemp", serie, { y0, y1, x1, color: "#0f2540", marcasY, titulo: "Temperatura del agua durante la sesión, sobre las bandas del dispositivo",
     fondo: (x, y, { L, R, T, B }) => [
       ...vistas.map(b => crear("rect", { x: L, width: R - L, y: y(Math.min(b[1], y1)), height: y(Math.max(b[0], y0)) - y(Math.min(b[1], y1)), fill: b[2] })),
       ...(tmax ? [crear("path", { d: `M${x(tmax)} ${T}V${B}`, stroke: "#c0392b", "stroke-width": 2, "stroke-dasharray": "5 3" })] : [])] });
@@ -1146,7 +1146,7 @@ function pintar() {
   $("sTramos").replaceChildren(...sesiones.flatMap((s, i) => pintarTramos(s, f[i], s.nado ? "Nado: " : "Kayak: ")));
   $("sNota").textContent = (base ? "Barra más larga = más rápido. " : "") + (cruce ? "La distancia sale de dos GPS: puede fallar varios metros, y más en el reloj del nadador. Sirve para repasar, no para vigilar. "
     : acompano && !dos ? "Es el ritmo del kayak: solo vale como ritmo del nadador si ibas a su lado. " : "") +
-    (sonda ? "La curva de la sonda se cuenta desde que inicias la sesión en la boya, no por la hora. " : nado ? "La temperatura del reloj es orientativa: manda la sonda. " : "") +
+    (sonda ? "La curva de la sonda se cuenta desde que inicias la sesión en el dispositivo, no por la hora. " : nado ? "La temperatura del reloj es orientativa: manda la sonda. " : "") +
     (nado ? "El tiempo total es el que cuenta para el frío." : "");
   if (!base) return;
   const cerca = (serie, m, margen) => { const q = serie.reduce((a, b) => !a || Math.abs(b[0] - m) < Math.abs(a[0] - m) ? b : a, null); return q && Math.abs(q[0] - m) <= margen ? q[1] : null; };
@@ -1877,7 +1877,7 @@ setInterval(tic, 1000);
 
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" class="animA vista" role="img" aria-labelledby="A_animTit A_animDesc" xmlns:c2pa="http://c2pa.org/manifest">
 <title id="A_animTit">VIXÍA: nadador solo y persona en tierra</title>
-<desc id="A_animDesc">Un nadador sale con su boya y el módulo VIXÍA. Al cumplirse el tiempo, la boya suena y destella y avisa a la persona en tierra, que responde. El nadador vuelve a la orilla.</desc>
+<desc id="A_animDesc">Un nadador sale con su boya de seguridad y, amarrado a ella, el dispositivo VIXÍA. Al cumplirse el tiempo, el dispositivo suena y destella y avisa a la persona en tierra, que responde. El nadador vuelve a la orilla.</desc>
 <style>
   .animA * { animation-duration:8s; animation-iteration-count:infinite; animation-timing-function:linear; }
   .animA .t { font-family:Oswald,"Arial Narrow",system-ui,sans-serif; }
@@ -2034,7 +2034,7 @@ setInterval(tic, 1000);
   <path class="onda" d="M408 226 C 330 140 200 130 98 176"/>
 </g>
 
-<!-- nadador con boya y módulo VIXÍA -->
+<!-- nadador con boya y dispositivo VIXÍA -->
 <g class="nadador"><g transform="translate(250 264) scale(1.2)"><g class="giro"><g class="vaiven">
   <!-- estela -->
   <g class="estela" stroke="#ffffff" stroke-width="2" stroke-linecap="round" fill="none">
@@ -2074,7 +2074,7 @@ setInterval(tic, 1000);
     <path d="M-31 5 q 4 -2 8 0 t 8 0" stroke="#2f8f9d" stroke-width="1.2" fill="none"/>
     <text class="t" x="9" y="5.5" text-anchor="middle" font-size="14" font-weight="700" fill="#0f2540" letter-spacing=".5">VIXÍA</text>
     </g>
-    <!-- módulo VIXÍA: pequeño, sujeto arriba -->
+    <!-- dispositivo VIXÍA: pequeño, sujeto arriba -->
     <path d="M17 -15 V -13 M31 -15 V -13" stroke="#0f2540" stroke-width="1.2"/>
     <rect x="18" y="-21" width="12" height="7" rx="2" fill="#0f2540" stroke="#ffffff" stroke-opacity=".7" stroke-width=".8"/>
     <circle class="led" cx="26.5" cy="-17.5" r="1.6" fill="#3ccf7a"/>
@@ -2141,7 +2141,7 @@ setInterval(tic, 1000);
 
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" class="animB vista" role="img" aria-labelledby="B_animTit B_animDesc" xmlns:c2pa="http://c2pa.org/manifest">
 <title id="B_animTit">VIXÍA: nadador y kayak conectados, vista desde arriba</title>
-<desc id="B_animDesc">Vista desde arriba. Un nadador remolca su boya con el módulo VIXÍA y un kayak le acompaña a cierta distancia. Una línea muestra que están conectados por radio y se envían mensajes: tiempo y temperatura del agua, confirmación del kayak, aviso de tiempo cumplido y respuesta.</desc>
+<desc id="B_animDesc">Vista desde arriba. Un nadador remolca su boya con el dispositivo VIXÍA amarrado y un kayak le acompaña a cierta distancia. Una línea muestra que están conectados por radio y se envían mensajes: tiempo y temperatura del agua, confirmación del kayak, aviso de tiempo cumplido y respuesta.</desc>
 <style>
   .animB * { animation-duration:7s; animation-iteration-count:infinite; animation-timing-function:linear; }
   .animB .t { font-family:Oswald,"Arial Narrow",system-ui,sans-serif; }
@@ -2200,7 +2200,7 @@ setInterval(tic, 1000);
 <rect class="agua2" width="1100" height="450" fill="url(#B_vOlas2)"/>
 <rect class="agua" width="1000" height="450" fill="url(#B_vOlas)"/>
 
-<!-- enlace por radio entre el módulo VIXÍA y el kayak -->
+<!-- enlace por radio entre el dispositivo VIXÍA y el kayak -->
 <line class="enlace" x1="217" y1="241" x2="560" y2="165" stroke="#e8ff1a" stroke-width="3" stroke-linecap="round">
   <animate attributeName="x2" values="560;610;480;560" keyTimes="0;.5;.85;1" dur="7s" repeatCount="indefinite" calcMode="spline" keySplines=".45 0 .55 1;.45 0 .55 1;.45 0 .55 1"/>
   <animate attributeName="y2" values="150;122;185;150" keyTimes="0;.5;.85;1" dur="7s" repeatCount="indefinite" calcMode="spline" keySplines=".45 0 .55 1;.45 0 .55 1;.45 0 .55 1"/>
@@ -2403,7 +2403,7 @@ setInterval(tic, 1000);
 
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" class="animC vista" role="img" aria-labelledby="C_animTit C_animDesc" xmlns:c2pa="http://c2pa.org/manifest">
 <title id="C_animTit">VIXÍA: botón SOS</title>
-<desc id="C_animDesc">El nadador tiene un problema, se para y mantiene pulsado el botón SOS del módulo VIXÍA. La boya suena y destella y avisa a la persona en tierra con su posición, que llama al 112.</desc>
+<desc id="C_animDesc">El nadador tiene un problema, se para y mantiene pulsado el botón SOS del dispositivo VIXÍA. El dispositivo suena y destella y avisa a la persona en tierra con su posición, que llama al 112.</desc>
 <style>
   .animC * { animation-duration:5s; animation-iteration-count:infinite; animation-timing-function:linear; }
   .animC .t { font-family:Oswald,"Arial Narrow",system-ui,sans-serif; }
@@ -2560,7 +2560,7 @@ setInterval(tic, 1000);
   <path class="onda" d="M352 226 C 290 150 190 140 98 176"/>
 </g>
 
-<!-- nadador con boya y módulo VIXÍA -->
+<!-- nadador con boya y dispositivo VIXÍA -->
 <g class="nadador"><g transform="translate(250 264) scale(1.2)"><g class="giro"><g class="vaiven">
   <!-- estela -->
   <g class="estela" stroke="#ffffff" stroke-width="2" stroke-linecap="round" fill="none">
@@ -2600,7 +2600,7 @@ setInterval(tic, 1000);
     <path d="M-31 5 q 4 -2 8 0 t 8 0" stroke="#2f8f9d" stroke-width="1.2" fill="none"/>
     <text class="t" x="9" y="5.5" text-anchor="middle" font-size="14" font-weight="700" fill="#0f2540" letter-spacing=".5">VIXÍA</text>
     </g>
-    <!-- módulo VIXÍA: pequeño, sujeto arriba -->
+    <!-- dispositivo VIXÍA: pequeño, sujeto arriba -->
     <path d="M17 -15 V -13 M31 -15 V -13" stroke="#0f2540" stroke-width="1.2"/>
     <rect x="18" y="-21" width="12" height="7" rx="2" fill="#0f2540" stroke="#ffffff" stroke-opacity=".7" stroke-width=".8"/>
     <circle class="led" cx="26.5" cy="-17.5" r="1.6" fill="#3ccf7a"/>
