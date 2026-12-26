@@ -23,7 +23,7 @@ ZONAS = {
 ids = ",".join(str(i) for i in sorted(set(ZONAS.values())))
 URL = "https://servizos.meteogalicia.gal/mgrss/observacion/ultimos10minEstacionsMeteo.action?idEst=" + ids
 
-PUBLICADO = "https://jonrodri34-prog.github.io/vixia-app/meteo.json"
+PUBLICADO = "https://jonsanrod.github.io/vixia-app/meteo.json"
 
 
 def descargar(url):

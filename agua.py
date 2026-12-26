@@ -8,7 +8,7 @@ from urllib.error import HTTPError
 from urllib.parse import urlencode
 from urllib.request import urlopen
 
-WEB = "https://jonrodri34-prog.github.io/vixia-app/agua.json"
+WEB = "https://jonsanrod.github.io/vixia-app/agua.json"
 API = "https://servizos.meteogalicia.gal/apiv5/getNumericForecastInfo"
 HORA_MODELOS = 13        # hora UTC a la que ya han terminado los modelos del dia
 ESPERA_FALLO = 3         # horas de espera antes de repetir una peticion fallida
