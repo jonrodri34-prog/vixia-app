@@ -13,6 +13,7 @@ ZONAS = {
     "O Grove": 19069,
     "Illas Cíes": 10125,
     "Corrubedo": 10049,
+    "Panxón": 10169,
 }
 
 ids = ",".join(str(i) for i in sorted(set(ZONAS.values())))

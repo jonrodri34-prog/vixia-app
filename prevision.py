@@ -27,6 +27,7 @@ ZONAS = {
     "O Grove": (-8.860, 42.500),
     "Illas Cíes": (-8.895, 42.225),
     "Corrubedo": (-9.066, 42.567),
+    "Panxón": (-8.8235, 42.139),
 }
 VARIABLES = "sky_state,wind,precipitation_amount,significative_wave_height,mean_wave_direction"
 NOMBRES = {"sky_state": "cielo", "precipitation_amount": "lluvia",

@@ -200,6 +200,7 @@
   .rutas { margin-top:12px; background:#f3f8fb; border-left:5px solid var(--teal2); border-radius:10px; padding:8px 12px; }
   .rutas summary { cursor:pointer; font:700 1rem Oswald, system-ui, sans-serif; text-transform:uppercase; color:var(--navy); }
   .rutas h4 { margin:10px 0 2px; font:700 .95rem Oswald, system-ui, sans-serif; color:var(--teal2); }
+  .rutas .gpx { display:inline-block; margin:6px 0 4px; padding:8px 12px; border-radius:999px; background:var(--teal2); color:#fff; font:700 .9rem Oswald, system-ui, sans-serif; text-decoration:none; }
   .rutas p { margin:2px 0 6px; font-size:.92rem; } .rutas .por { font-size:.8rem; color:#4a5a66; }
   .prev { margin-top:14px; border-top:1px solid #e3ebf1; padding-top:12px; }
   .prev h3 { margin:0 0 8px; font:700 1rem Oswald, system-ui, sans-serif; text-transform:uppercase; color:var(--navy); letter-spacing:.02em; }
@@ -1324,6 +1325,12 @@ pintarPerfiles();
 // Rutas aportadas por colaboradores (fichas de zona revisadas)
 {
 const RUTAS = {
+  "Panxón": { titulo: "🧭 Travesía de Invierno Arroases do Val Miñor · Panxón", por: "Aportada por Jon. Revisada por VIXÍA.", gpx: "ruta_panxon.gpx", partes: [
+    ["Entrada y salida", "Rampa del puerto de Panxón, delante de la lonja y enfrente del restaurante El Refugio del Pescador. Ojo: la rampa resbala un poco."],
+    ["Recorrido (~1500 m)", "Ida y vuelta hacia el sur, en paralelo a la costa: unos 700 m hasta el punto de giro y regreso a la rampa. Descarga el recorrido para llevarlo en el reloj."],
+    ["Peligros", "Sin peligros destacables. Atención a la rampa al entrar y salir."],
+    ["Agua", "En diciembre, unos 14 °C (medida con reloj)."]
+  ] },
   "Moaña": { titulo: "🧭 Ruta Nadador do Fisgón · Moaña", por: "Aportada por Jon, 7 años nadando aquí. Revisada por VIXÍA.", partes: [
     ["Entrada", "Escaleras del Porto de Meira (42.2827, -8.7215). Se aparca a pie de las escaleras. Bar cerca; duchas en la playa en verano. Buena cobertura."],
     ["Ruta · escaleras ⇄ estatua do Fisgón (~2200 m)", "De las escaleras hasta la estatua do Fisgón y vuelta, en paralelo a la playa."],
@@ -1352,6 +1359,7 @@ function pintarRutas() {
   if (!r) return;
   $("zRutasTit").textContent = r.titulo;
   $("zRutasCuerpo").replaceChildren(...r.partes.flatMap(([t, x]) => { const h = document.createElement("h4"); h.textContent = t; const p = document.createElement("p"); p.textContent = x; return [h, p]; }),
+    ...(r.gpx ? [Object.assign(document.createElement("a"), { className: "boton gpx", href: r.gpx, download: "", textContent: "⬇ Descargar recorrido (GPX) para el reloj" })] : []),
     Object.assign(document.createElement("p"), { className: "por", textContent: r.por }));
 }
 $("zona").addEventListener("change", pintarRutas);
@@ -1367,7 +1375,7 @@ const RUMBOS = ["N", "NE", "E", "SE", "S", "SO", "O", "NO"];
 const PUNTOS = { "O Vao (Vigo)": [42.199, -8.800], "Moaña": [42.270, -8.735], "Nerga (Cangas)": [42.252, -8.835],
   "Ancoradouro (Bueu)": [42.336, -8.827], "Ría de Aldán": [42.290, -8.823], "Ribeira": [42.550, -8.980],
   "Praia América": [42.130, -8.825], "O Grove": [42.500, -8.860], "Illas Cíes": [42.225, -8.895],
-  "Corrubedo": [42.567, -9.066] };
+  "Corrubedo": [42.567, -9.066], "Panxón": [42.139, -8.8235] };
 // direcciones con las que NO se nada, según las fichas de zona de los colaboradores
 const VIENTO_MALO = { "Moaña": ["S", "SO"], "Corrubedo": ["N", "NE", "O", "NO"] };
 const FRANJAS = { m: [8, 14, "por la mañana"], t: [14, 20, "por la tarde"] };
